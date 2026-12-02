@@ -26,7 +26,8 @@ begin
             'options', q.options,
             'marks', q.marks,
             'correct', q.correct_option,
-            'selected', case when (a.answers ->> q.id::text) ~ '^[0-9]+$'
+            'selected', case when (a.answers ->> q.id::text) ~ '^[0-9]{1,2}$'
+                              and (a.answers ->> q.id::text)::int < jsonb_array_length(q.options)
                              then (a.answers ->> q.id::text)::int else null end
           ) order by q.order_index)
           from questions q where q.section_id = s.id), '[]'::jsonb)

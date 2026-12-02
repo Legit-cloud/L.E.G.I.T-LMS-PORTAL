@@ -83,6 +83,8 @@ create policy students_admin  on students  for all to authenticated using (true)
 revoke all on questions, attempts, students from anon;
 grant select on quizzes, sections to anon;
 grant select on student_questions to anon, authenticated;
+-- Admin (authenticated) needs explicit table privileges when 'grant API access to new tables automatically' is off.
+grant select, insert, update, delete on quizzes, sections, questions, attempts, students to authenticated;
 
 -- Storage bucket for question images (public read, admin write)
 insert into storage.buckets (id, name, public) values ('quiz-images', 'quiz-images', true)
