@@ -27,7 +27,7 @@ const RE_KEY_HEADER = /^(?:answers?|answer\s*key|marking\s*scheme|mark\s*scheme|
 const RE_KEY_LINE = /^\d{1,3}\s*[.):\-=]?\s*\(?[A-Fa-f]\)?\s*$/;
 const RE_KEY_ITEM = /(\d{1,3})\s*[.):\-=]?\s*\(?([A-Fa-f])\)?(?![A-Za-z0-9])/g;
 const RE_EXPLAIN = /^(?:explanation|solution|reason|note|rationale)\s*[:\-]/i;
-const MARKERS = /(\s*\(\s*(?:correct|answer|ans)\s*\)\s*$|\s*[✓✔✅]\s*$|\s*\*\s*$)/i;
+const MARKERS = /(\s*\(\s*(?:correct|answer|ans)\s*\)\s*$|\s*[✓✔✅]\s*$|\s+\*\s*$)/i; // a star marks the answer only when it stands apart ("Paris *"), so an answer that IS "*" or "*.txt" survives
 
 function stripBold(s: string) { return s.replace(/\*\*/g, "").trim(); }
 
@@ -108,7 +108,7 @@ export function parseQuestions(raw: string, defaultTitle = "Imported questions")
     t = stripBold(t);
     const mk = t.match(MARKERS);
     if (mk) { correct = true; t = t.replace(MARKERS, "").trim(); }
-    t = t.replace(/^\*\s*/, (m) => { correct = true; return ""; });
+    t = t.replace(/^\*\s+(?=\S)/, () => { correct = true; return ""; });
     if (correct) d.flagged.push(d.options.length);
     d.options.push(t);
   };
