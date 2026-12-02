@@ -1,0 +1,122 @@
+"use client";
+import { useMemo, useState } from "react";
+import Papa from "papaparse";
+import type { Attempt } from "@/lib/types";
+
+type SortKey = "reg_number" | "student_name" | "total_score" | "submitted_at";
+
+export default function ResultsClient({ initial, sectionTitles, quizId }: { initial: Attempt[]; sectionTitles: string[]; quizId: string }) {
+  const [rows, setRows] = useState(initial);
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "submitted_at", dir: -1 });
+  const [toDelete, setToDelete] = useState<Attempt | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  // Column set = union of section titles from the quiz and any seen in attempts (handles later edits).
+  const cols = useMemo(() => {
+    const seen = new Set(sectionTitles);
+    rows.forEach((r) => r.section_scores.forEach((s) => seen.add(s.section_title)));
+    return Array.from(seen);
+  }, [rows, sectionTitles]);
+
+  const sorted = useMemo(() => {
+    return [...rows].sort((a, b) => {
+      const x = a[sort.key], y = b[sort.key];
+      return (x < y ? -1 : x > y ? 1 : 0) * sort.dir;
+    });
+  }, [rows, sort]);
+
+  const scoreFor = (r: Attempt, title: string) => r.section_scores.find((s) => s.section_title === title);
+
+  function exportCsv() {
+    const data = sorted.map((r) => {
+      const row: Record<string, string | number> = {
+        "Reg Number": r.reg_number, "Full Name": r.student_name, "Total Score": r.total_score,
+        "Max Score": r.max_score, "Submitted At": new Date(r.submitted_at).toISOString(),
+      };
+      cols.forEach((c, i) => { const s = scoreFor(r, c); row[`S${i + 1} ${c}`] = s ? `${s.score}/${s.max_score}` : ""; });
+      return row;
+    });
+    const blob = new Blob([Papa.unparse(data)], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "LEGIT_Innovation_Hub_Results.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  async function confirmDelete() {
+    if (!toDelete) return;
+    setBusy(true);
+    setError("");
+    const res = await fetch(`/api/admin/attempt/${toDelete.id}`, { method: "DELETE" });
+    setBusy(false);
+    if (!res.ok) return setError("Could not delete this attempt.");
+    setRows((r) => r.filter((x) => x.id !== toDelete.id));
+    setToDelete(null);
+  }
+
+  const th = (key: SortKey, label: string) => (
+    <th className="px-3 py-2 text-left font-medium">
+      <button onClick={() => setSort((s) => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : 1 }))} className="hover:text-primary">
+        {label}{sort.key === key ? (sort.dir === 1 ? " (asc)" : " (desc)") : ""}
+      </button>
+    </th>
+  );
+
+  return (
+    <div className="mt-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm">{rows.length} submission{rows.length === 1 ? "" : "s"}. <a className="text-primary hover:underline" href={`/admin/results/${quizId}`}>Refresh</a></p>
+        <button className="btn-primary" onClick={exportCsv} disabled={!rows.length}>Export CSV</button>
+      </div>
+
+      <div className="card mt-4 overflow-x-auto">
+        <table className="min-w-full text-sm">
+          <thead className="bg-n100 text-n900">
+            <tr>
+              {th("reg_number", "Reg Number")}{th("student_name", "Full Name")}{th("total_score", "Score")}
+              <th className="px-3 py-2 text-left font-medium">Max</th>
+              {th("submitted_at", "Submitted At")}
+              {cols.map((c, i) => <th key={c} className="whitespace-nowrap px-3 py-2 text-left font-medium" title={c}>S{i + 1}</th>)}
+              <th className="px-3 py-2" />
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((r) => (
+              <tr key={r.id} className="border-t border-n300">
+                <td className="whitespace-nowrap px-3 py-2 font-mono text-[14px]">{r.reg_number}</td>
+                <td className="px-3 py-2">{r.student_name}</td>
+                <td className="px-3 py-2 font-bold text-teal">{r.total_score}</td>
+                <td className="px-3 py-2">{r.max_score}</td>
+                <td className="whitespace-nowrap px-3 py-2">{new Date(r.submitted_at).toLocaleString()}</td>
+                {cols.map((c) => { const s = scoreFor(r, c); return <td key={c} className="whitespace-nowrap px-3 py-2">{s ? `${s.score}/${s.max_score}` : "-"}</td>; })}
+                <td className="px-3 py-2 text-right"><button className="text-danger hover:underline" onClick={() => setToDelete(r)}>Delete</button></td>
+              </tr>
+            ))}
+            {!rows.length && <tr><td className="px-3 py-6 text-center" colSpan={6 + cols.length}>No submissions yet.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      {cols.length > 0 && (
+        <p className="mt-3 text-[13px]">{cols.map((c, i) => `S${i + 1} = ${c}`).join("   ")}</p>
+      )}
+
+      {toDelete && (
+        <div className="fixed inset-0 z-20 flex items-center justify-center bg-n900/50 p-5" role="dialog" aria-modal="true">
+          <div className="card w-full max-w-md p-6">
+            <h3>Delete this attempt?</h3>
+            <p className="mt-2 text-sm">
+              {toDelete.student_name} ({toDelete.reg_number}) will be able to sit this exam again. This cannot be undone.
+            </p>
+            {error && <p className="mt-2 text-sm text-danger">{error}</p>}
+            <div className="mt-5 flex justify-end gap-2">
+              <button className="btn-secondary" onClick={() => { setToDelete(null); setError(""); }}>Cancel</button>
+              <button className="btn-danger" onClick={confirmDelete} disabled={busy}>{busy ? "Deleting" : "Delete attempt"}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

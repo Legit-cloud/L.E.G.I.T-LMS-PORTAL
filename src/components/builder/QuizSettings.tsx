@@ -1,0 +1,73 @@
+"use client";
+import { useState } from "react";
+import type { Quiz } from "@/lib/types";
+
+export default function QuizSettings({ quiz, onChange, unsaved }: { quiz: Quiz; onChange: (q: Quiz) => void; unsaved: boolean }) {
+  const [title, setTitle] = useState(quiz.title);
+  const [description, setDescription] = useState(quiz.description);
+  const [minutes, setMinutes] = useState(quiz.time_limit_minutes);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  async function patch(body: Record<string, unknown>) {
+    setBusy(true);
+    setMsg("");
+    const res = await fetch(`/api/admin/quiz/${quiz.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    setBusy(false);
+    if (!res.ok) return setMsg(data.error ?? "Update failed");
+    onChange(data as Quiz);
+    setMsg("Saved.");
+  }
+
+  const link = typeof window !== "undefined" ? `${window.location.origin}/quiz/${quiz.id}` : `/quiz/${quiz.id}`;
+
+  return (
+    <section className="card mt-5 p-5">
+      <h3>Exam settings</h3>
+      <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_9rem]">
+        <div>
+          <label className="label" htmlFor="st">Title</label>
+          <input id="st" className="input" value={title} onChange={(e) => setTitle(e.target.value)} />
+        </div>
+        <div>
+          <label className="label" htmlFor="sm">Time limit (minutes)</label>
+          <input id="sm" type="number" min={1} className="input" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="sd">Description</label>
+          <textarea id="sd" rows={2} className="input" value={description} onChange={(e) => setDescription(e.target.value)} />
+        </div>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button className="btn-secondary" disabled={busy} onClick={() => patch({ title, description, time_limit_minutes: minutes })}>Save settings</button>
+        <button
+          className={quiz.is_active ? "btn-danger" : "btn-primary"}
+          disabled={busy || (!quiz.is_active && unsaved)}
+          title={!quiz.is_active && unsaved ? "Save your changes before activating" : undefined}
+          onClick={() => patch({ is_active: !quiz.is_active })}
+        >
+          {quiz.is_active ? "Deactivate exam" : "Activate exam"}
+        </button>
+        <span className="text-sm">{msg}</span>
+      </div>
+      <div className="mt-4 rounded-md bg-n100 p-3 text-sm">
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-medium text-n900">Student link {quiz.is_active ? "" : "(inactive, students cannot open it yet)"}</span>
+          <button
+            className="text-primary hover:underline"
+            onClick={() => { navigator.clipboard?.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
+          >
+            {copied ? "Copied" : "Copy link"}
+          </button>
+        </div>
+        <code className="mt-1 block break-all font-mono text-[13px]">{link}</code>
+      </div>
+    </section>
+  );
+}

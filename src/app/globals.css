@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { background: #F8FAFC; }
+  body { @apply bg-n50 text-n700 font-sans text-[15px] antialiased; }
+  h1, h2, h3 { @apply text-n900 font-bold; }
+  h1 { @apply text-2xl; }
+  h2 { @apply text-xl; }
+  h3 { @apply text-base; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-primary; }
+}
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply btn bg-primary text-white hover:bg-primary-hover; }
+  .btn-secondary { @apply btn border border-n300 bg-white text-n900 hover:bg-n100; }
+  .btn-danger { @apply btn bg-danger text-white hover:opacity-90; }
+  .btn-ghost { @apply btn text-n700 hover:bg-n100; }
+  .input { @apply w-full rounded-md border border-n300 bg-white px-3 py-2 text-[15px] text-n900 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20; }
+  .label { @apply mb-1 block text-[13px] font-medium text-n700; }
+  .card { @apply rounded-lg border border-n300 bg-white; }
+  .section-card { @apply card relative overflow-hidden pl-1; }
+  .section-card::before { content: ""; @apply absolute inset-y-0 left-0 w-1 bg-primary; }
+}
