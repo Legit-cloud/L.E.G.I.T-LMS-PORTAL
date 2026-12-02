@@ -3,6 +3,7 @@ import Logo from "@/components/Logo";
 import AdminNav from "@/components/AdminNav";
 import SignOutButton from "@/components/SignOutButton";
 import Link from "next/link";
+import NavProgress from "@/components/NavProgress";
 import { ADMIN_EMAIL_HEADER, ADMIN_NAME_HEADER } from "@/lib/adminHeader";
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
@@ -13,6 +14,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
   try { name = decodeURIComponent(h.get(ADMIN_NAME_HEADER) ?? ""); } catch { /* ignore */ }
   return (
     <div className="min-h-screen bg-n50 md:flex">
+      <NavProgress />
       {/* Phone: a compact two-row header. Desktop: the full left rail. */}
       <aside className="bg-rail text-slate-200 md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:gap-8 md:p-5">
         <div className="flex items-center justify-between gap-3 px-4 pt-3 md:block md:p-0">

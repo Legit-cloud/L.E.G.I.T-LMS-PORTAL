@@ -6,11 +6,12 @@ import type { AttemptResult, Quiz, StudentPaper, StudentQuestion } from "@/lib/t
 import Header from "./Header";
 import CountdownTimer from "./CountdownTimer";
 import { clearDraft, loadDraft, saveDraft, saveResult } from "./storage";
-import { ArrowLeft, ArrowRight, Check, CheckCircle, Warning, Lock, Timer, ShieldWarning, Prohibit } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeft, ArrowRight, Check, CheckCircle, Warning, Lock, Timer, ShieldWarning, Prohibit, SquaresFour } from "@phosphor-icons/react/dist/ssr";
 import { KIND_LABEL, useExamGuard, type ViolationKind } from "./useExamGuard";
 import WarningBar from "./WarningBar";
 import SiteFooter from "@/components/SiteFooter";
 import QuestionImage from "@/components/QuestionImage";
+import QuestionMenu from "./QuestionMenu";
 import { parseImg } from "@/lib/images";
 
 type Phase = "loading" | "unavailable" | "gate" | "starting" | "running" | "submitting";
@@ -45,6 +46,7 @@ export default function QuizClient({ quizId }: { quizId: string }) {
   const [alertKind, setAlertKind] = useState<string | null>(null);
   const [toast, setToast] = useState("");
   const [confirming, setConfirming] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [autoSubmit, setAutoSubmit] = useState(false);
   const violationsRef = useRef(0);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
@@ -279,7 +281,6 @@ export default function QuizClient({ quizId }: { quizId: string }) {
   const sec = sections[sectionIdx];
   const secQs = flat.filter((q) => q.section_id === sec.id);
   const posInSection = secQs.findIndex((q) => q.id === cur.id);
-  const firstOfSection = flat.indexOf(secQs[0]);
   const isLast = step === flat.length - 1;
   const answered = flat.filter((q) => answers[q.id] !== undefined).length;
   const unanswered = flat.length - answered;
@@ -297,7 +298,9 @@ export default function QuizClient({ quizId }: { quizId: string }) {
         <div className="card p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3">
             <p className="eyebrow">Section {sectionIdx + 1} of {sections.length}: {sec.title}</p>
-            <p className="shrink-0 text-[13px]">{answered} of {flat.length} answered</p>
+            <button onClick={() => setMenuOpen(true)} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-n100 px-2.5 py-1.5 text-[13px] font-medium text-n900 transition hover:bg-n300/60" aria-label={`${answered} of ${flat.length} answered. Open the question list`}>
+              <SquaresFour size={16} weight="bold" />{answered}/{flat.length} answered
+            </button>
           </div>
           {maxViolations > 0 && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-n50 px-3 py-2">
@@ -311,28 +314,10 @@ export default function QuizClient({ quizId }: { quizId: string }) {
                 className={`h-1.5 flex-1 rounded-full ${i < sectionIdx ? "bg-primary" : i === sectionIdx ? "bg-primary/50" : "bg-n300/70"}`} />
             ))}
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Questions in this section">
-            {secQs.map((q, i) => {
-              const done = answers[q.id] !== undefined, active = q.id === cur.id;
-              return (
-                <button
-                  key={q.id}
-                  onClick={() => go(firstOfSection + i)}
-                  aria-current={active ? "step" : undefined}
-                  aria-label={`Go to question ${i + 1}${done ? " (answered)" : ""}`}
-                  className={`h-10 min-w-10 rounded-full text-sm font-semibold transition ${
-                    active ? "bg-primary text-white shadow-lift" : done ? "bg-tint-teal text-teal ring-1 ring-teal/40" : "bg-n100 text-n700 hover:bg-n300/60"
-                  }`}
-                >
-                  {i + 1}
-                </button>
-              );
-            })}
-          </div>
         </div>
 
         <div key={cur.id} className="section-card mt-5 p-5 sm:p-8">
-          <p className="eyebrow">Question {String(posInSection + 1).padStart(2, "0")} of {secQs.length}</p>
+          <p className="eyebrow">Question {step + 1} of {flat.length}<span className="ml-2 normal-case tracking-normal text-slate-400">({sec.title}, {posInSection + 1} of {secQs.length})</span></p>
           <p className="mt-2 whitespace-pre-wrap text-xl font-semibold leading-snug text-n900">{cur.text}</p>
           {cur.image_url && (
             <div className="mt-4 rounded-xl border border-n300/60 bg-n50 p-3">
@@ -362,10 +347,10 @@ export default function QuizClient({ quizId }: { quizId: string }) {
 
         {submitError && <p role="alert" className="mt-5 rounded-xl bg-tint-rose px-4 py-3 text-sm text-danger">{submitError}</p>}
 
-        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-n300/60 bg-white/90 px-4 py-3 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-n300/60 bg-white px-4 py-3">
           <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
-            <button className="btn-secondary gap-2" disabled={step === 0 || busy} onClick={() => go(step - 1)}><ArrowLeft size={16} weight="bold" /> Previous</button>
-            <p className="hidden text-[13px] sm:block">Question {step + 1} of {flat.length}. Answers are saved on this device.</p>
+            <button className="btn-secondary gap-2 px-3 sm:px-5" disabled={step === 0 || busy} onClick={() => go(step - 1)} aria-label="Previous question"><ArrowLeft size={16} weight="bold" /><span className="hidden sm:inline">Previous</span></button>
+            <button className="btn-secondary gap-2 px-3 sm:px-5" onClick={() => setMenuOpen(true)} aria-label="Open the question list"><SquaresFour size={18} weight="bold" />Questions <span className="tabular-nums text-slate-500">{step + 1}/{flat.length}</span></button>
             {isLast ? (
               <button className="btn-primary gap-2" disabled={busy} onClick={confirmSubmit}>{busy ? "Submitting" : <>Submit Exam <Check size={16} weight="bold" /></>}</button>
             ) : (
@@ -405,6 +390,18 @@ export default function QuizClient({ quizId }: { quizId: string }) {
         </div>
       )}
 
+      {menuOpen && !busy && !alertKind && (
+        <QuestionMenu
+          sections={sections}
+          questions={flat}
+          answers={answers}
+          current={step}
+          onJump={(i) => { setMenuOpen(false); go(i); }}
+          onClose={() => setMenuOpen(false)}
+          onSubmit={() => { setMenuOpen(false); setConfirming(true); }}
+        />
+      )}
+
       {confirming && !busy && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-n900/60 p-5" role="dialog" aria-modal="true">
           <div className="card w-full max-w-md p-7">
@@ -413,6 +410,16 @@ export default function QuizClient({ quizId }: { quizId: string }) {
               {unanswered > 0 ? <>You have <b className="text-danger">{unanswered}</b> unanswered question{unanswered === 1 ? "" : "s"}. </> : null}
               You cannot change your answers after submitting.
             </p>
+            {unanswered > 0 && (
+              <div className="mt-3">
+                <p className="text-[12px] font-medium uppercase tracking-[0.1em]">Not answered</p>
+                <div className="mt-2 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
+                  {flat.map((q, i) => answers[q.id] === undefined && (
+                    <button key={q.id} onClick={() => { setConfirming(false); go(i); }} className="h-9 min-w-9 rounded-lg border-2 border-n300 bg-white px-2 text-sm font-bold text-n900 hover:border-primary" aria-label={`Go to question ${i + 1}`}>{i + 1}</button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="mt-6 flex justify-end gap-2">
               <button className="btn-secondary" onClick={() => setConfirming(false)}>Keep working</button>
               <button className="btn-primary" onClick={() => { setConfirming(false); submit("manual"); }}>Submit now</button>

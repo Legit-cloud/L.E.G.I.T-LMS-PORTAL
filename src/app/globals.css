@@ -32,3 +32,8 @@
   .exam-guard { display: none !important; }
 }
 .exam-guard img { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
+
+/* Navigation progress bar: races to ~85% and waits for the page to arrive. */
+@keyframes nav-progress { 0% { width: 0; } 30% { width: 55%; } 100% { width: 88%; } }
+.nav-progress-run { width: 0; animation: nav-progress 7s cubic-bezier(.1,.7,.3,1) forwards; }
+.skeleton { @apply animate-pulse rounded-xl bg-n300/50; }

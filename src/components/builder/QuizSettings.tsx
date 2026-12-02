@@ -16,6 +16,7 @@ export default function QuizSettings({ quiz, onChange, unsaved, sections }: Prop
   const [limitStr, setLimitStr] = useState(quiz.question_limit ? String(quiz.question_limit) : "");
   const [fullscreen, setFullscreen] = useState(quiz.require_fullscreen);
   const [busy, setBusy] = useState(false);
+  const [what, setWhat] = useState<"save" | "toggle" | null>(null);
   const [msg, setMsg] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -30,8 +31,8 @@ export default function QuizSettings({ quiz, onChange, unsaved, sections }: Prop
     : perStudent >= total ? `Your limit (${limitValue}) is not lower than the ${total} questions you have, so every student gets all of them.`
     : `Each student gets ${perStudent} of your ${total} questions: ${sections.map((s, i) => `${s.title || "Untitled"} ${quotas[i]}`).join(", ")}.${sections.some((s) => s.draw != null) ? " Sections with their own count keep it." : ""}${quotas.some((q, i) => q === 0 && sections[i].pool > 0) ? " Some sections get none because the limit is smaller than the number of sections." : ""}`;
 
-  async function patch(body: Record<string, unknown>) {
-    setBusy(true);
+  async function patch(body: Record<string, unknown>, kind: "save" | "toggle" = "save") {
+    setBusy(true); setWhat(kind);
     setMsg("");
     const res = await fetch(`/api/admin/quiz/${quiz.id}`, {
       method: "PATCH",
@@ -39,7 +40,7 @@ export default function QuizSettings({ quiz, onChange, unsaved, sections }: Prop
       body: JSON.stringify(body),
     });
     const data = await res.json();
-    setBusy(false);
+    setBusy(false); setWhat(null);
     if (!res.ok) return setMsg(/question_limit/.test(data.error ?? "") ? "Run the database update in supabase/migrations/008_question_limit.sql first, then try again." : data.error ?? "Update failed");
     onChange(data as Quiz);
     setMsg("Saved.");
@@ -102,14 +103,14 @@ export default function QuizSettings({ quiz, onChange, unsaved, sections }: Prop
         </label>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button className="btn-secondary" disabled={busy} onClick={() => patch({ title, description, time_limit_minutes: minutes, shuffle_questions: shuffleQ, shuffle_options: shuffleO, max_violations: maxV, require_fullscreen: fullscreen, ...(limitValue !== (quiz.question_limit ?? null) ? { question_limit: limitValue } : {}) })}>Save settings</button>
+        <button className="btn-secondary" disabled={busy} onClick={() => patch({ title, description, time_limit_minutes: minutes, shuffle_questions: shuffleQ, shuffle_options: shuffleO, max_violations: maxV, require_fullscreen: fullscreen, ...(limitValue !== (quiz.question_limit ?? null) ? { question_limit: limitValue } : {}) })}>{busy && what === "save" ? "Saving..." : "Save settings"}</button>
         <button
           className={quiz.is_active ? "btn-danger" : "btn-primary"}
           disabled={busy || (!quiz.is_active && unsaved)}
           title={!quiz.is_active && unsaved ? "Save your changes before activating" : undefined}
-          onClick={() => patch({ is_active: !quiz.is_active })}
+          onClick={() => patch({ is_active: !quiz.is_active }, "toggle")}
         >
-          {quiz.is_active ? "Deactivate exam" : "Activate exam"}
+          {busy && what === "toggle" ? (quiz.is_active ? "Deactivating..." : "Activating...") : quiz.is_active ? "Deactivate exam" : "Activate exam"}
         </button>
         <span className="text-sm">{msg}</span>
       </div>
