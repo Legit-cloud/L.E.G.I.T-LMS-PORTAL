@@ -9,7 +9,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen bg-n50 md:flex">
       <aside className="flex flex-col gap-4 bg-rail p-4 text-slate-200 md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0 md:gap-8 md:p-5">
-        <div className="text-[15px]"><Logo dark /></div>
+        <div className="text-[15px]"><Logo dark stacked /></div>
         <div>
           <p className="mb-2 hidden px-3 text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500 md:block">Main menu</p>
           <AdminNav />

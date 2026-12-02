@@ -43,14 +43,9 @@ export function parseQuestions(raw: string, defaultTitle = "Imported questions")
   const warnings: string[] = [];
   let lines = raw.replace(/\r/g, "").split("\n").map((l) => l.replace(/ /g, " ").replace(/^[\s•▪◦\-–—]*(?=\*\*|\(?[A-Za-z0-9])/, (m) => (/^[\s]*$/.test(m) ? m : "")).trim());
 
-  // ---- answer key: after a "Answers" heading, or a trailing run of "1. B" lines
-  const key = new Map<number, number>();
-  let keyStart = -1;
-  const firstQ = lines.findIndex((l) => RE_QUESTION.test(stripBold(l)));
-  for (let i = Math.max(firstQ, 0) + 1; i < lines.length; i++) {
-    if (RE_KEY_HEADER.test(stripBold(lines[i]))) { keyStart = i; break; }
-  }
-  if (keyStart < 0) {
+  // ---- trailing run of bare "1. B" lines at the very end (no "Answers" heading)
+  let trailingKey = "";
+  {
     let j = lines.length - 1, count = 0, top = -1;
     while (j >= 0) {
       const l = stripBold(lines[j]);
@@ -59,12 +54,7 @@ export function parseQuestions(raw: string, defaultTitle = "Imported questions")
       const keyish = RE_KEY_LINE.test(l) || (items >= 2 && !/[a-z]{3,}/.test(l.replace(/\b[A-F]\b/g, "")));
       if (keyish) { count += Math.max(items, 1); top = j; j--; } else break;
     }
-    if (count >= 3) keyStart = top;
-  }
-  if (keyStart >= 0) {
-    const keyText = lines.slice(keyStart).map(stripBold).join("\n");
-    for (const m of keyText.matchAll(RE_KEY_ITEM)) key.set(Number(m[1]), letterIdx(m[2]));
-    lines = lines.slice(0, keyStart);
+    if (count >= 3) { trailingKey = lines.slice(top).map(stripBold).join("\n"); lines = lines.slice(0, top); }
   }
 
   type Draft = { text: string; options: string[]; flagged: number[]; correct: number | null; marks: number; number: number | null; sawBlank: boolean };
@@ -73,6 +63,25 @@ export function parseQuestions(raw: string, defaultTitle = "Imported questions")
   let cur: Draft | null = null;
   let seq = 0;
   const order: ParsedQuestion[] = [];
+  let keyBuf: string[] | null = null;
+
+  /**
+   * Apply an answer key. A key applies to the section it follows (numbering often restarts per section);
+   * if it has more entries than that section has questions, it is a key for the whole exam.
+   */
+  const applyKey = (text: string) => {
+    const items = new Map<number, number>();
+    for (const m of text.matchAll(RE_KEY_ITEM)) items.set(Number(m[1]), letterIdx(m[2]));
+    if (!items.size) return;
+    const secQs = section ? (section as ParsedSection).questions : [];
+    const target = items.size > secQs.length ? order : secQs;
+    const nums = target.map((q) => q.number);
+    const useNumbers = nums.every((n) => n !== null) && new Set(nums).size === nums.length;
+    target.forEach((q, idx) => {
+      const k = items.get(useNumbers ? (q.number as number) : idx + 1);
+      if (k !== undefined && k >= 0 && k < q.options.length) q.correct = k;
+    });
+  };
 
   const ensureSection = () => { if (!section) { section = { title: defaultTitle, questions: [] }; sections.push(section); } return section; };
   const finish = () => {
@@ -110,6 +119,13 @@ export function parseQuestions(raw: string, defaultTitle = "Imported questions")
     const wasBlank = blank; blank = false;
     const line = rawLine;
     const plain = stripBold(line);
+
+    // answer-key block: collect lines until the next section heading (or the end)
+    if (keyBuf) {
+      if (RE_SECTION.test(plain) && !RE_QUESTION.test(plain)) { applyKey(keyBuf.join("\n")); keyBuf = null; }
+      else { keyBuf.push(plain); continue; }
+    }
+    if (RE_KEY_HEADER.test(plain) && (cur || order.length)) { finish(); keyBuf = []; continue; }
 
     // section heading
     const sm = plain.match(RE_SECTION);
@@ -186,16 +202,8 @@ export function parseQuestions(raw: string, defaultTitle = "Imported questions")
   }
   finish();
 
-  // ---- apply answer key
-  if (key.size) {
-    // Use the written question numbers only if they are unique; otherwise (e.g. Word restarted its auto-numbering) use order.
-    const nums = order.map((q) => q.number);
-    const useNumbers = nums.every((n) => n !== null) && new Set(nums).size === nums.length;
-    order.forEach((q, idx) => {
-      const k = key.get(useNumbers ? (q.number as number) : idx + 1);
-      if (k !== undefined && k >= 0 && k < q.options.length) q.correct = k;
-    });
-  }
+  if (keyBuf) applyKey((keyBuf as string[]).join("\n"));
+  if (trailingKey) applyKey(trailingKey);
 
   const out = sections.filter((s) => s.questions.length);
   const missing = out.flatMap((s) => s.questions).filter((q) => q.correct === null).length;
