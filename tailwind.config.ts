@@ -17,7 +17,7 @@ const config: Config = {
         tint: { blue: "#EFF6FF", teal: "#F0FDFA", amber: "#FFFBEB", rose: "#FFF1F2", violet: "#F5F3FF" },
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
+        sans: ["Inter Variable", "Inter", "system-ui", "sans-serif"],
         mono: ["JetBrains Mono", "ui-monospace", "monospace"],
       },
       keyframes: {

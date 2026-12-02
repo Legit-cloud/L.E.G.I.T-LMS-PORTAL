@@ -20,7 +20,7 @@ export default function Home() {
     <div className="page-wash min-h-screen">
       <header className="sticky top-0 z-30 border-b border-n300/50 bg-white/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-5">
-          <Link href="/" aria-label="L.E.G.I.T Innovation Hub LMS home" className="min-w-0 text-[15px] sm:text-lg"><Logo /></Link>
+          <div className="min-w-0 text-[15px] sm:text-lg"><Logo href="/" /></div>
           <nav className="flex items-center gap-1 sm:gap-2" aria-label="Main">
             <a href="#features" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-n700 hover:bg-n100 hover:text-n900 md:inline-block">Features</a>
             <a href="#how" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-n700 hover:bg-n100 hover:text-n900 md:inline-block">How it works</a>
@@ -117,7 +117,7 @@ export default function Home() {
       <footer className="border-t border-n300/60 bg-white">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-5 md:grid-cols-[1.4fr_1fr_1.2fr]">
           <div>
-            <LogoFull width={120} />
+            <LogoFull width={120} href="/" />
             <p className="mt-4 max-w-xs text-sm">Set the exam. Share the link. Scores in seconds. A computer-based test platform for structured, multi-section exams.</p>
           </div>
           <div>

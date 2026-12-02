@@ -1,11 +1,13 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import Crumbs from "@/components/Crumbs";
 import { createServerSupabase } from "@/lib/supabase/server";
 import ResultsClient from "@/components/ResultsClient";
 import type { Attempt, Quiz } from "@/lib/types";
 import { CaretLeft } from "@phosphor-icons/react/dist/ssr";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Results" };
 
 export default async function ResultsPage({ params }: { params: { quizId: string } }) {
   const supabase = createServerSupabase();
@@ -18,7 +20,7 @@ export default async function ResultsPage({ params }: { params: { quizId: string
   ]);
   return (
     <div>
-      <Link href="/admin" className="text-sm text-primary hover:underline"><span className="inline-flex items-center gap-1"><CaretLeft size={14} weight="bold" />All exams</span></Link>
+      <Crumbs items={[{ label: "Exams", href: "/admin" }, { label: (quiz as Quiz).title, href: `/admin/builder/${params.quizId}` }, { label: "Results" }]} />
       <h1 className="mt-1 text-3xl">{(quiz as Quiz).title}: results</h1>
       <ResultsClient
         initial={(attempts ?? []) as Attempt[]}

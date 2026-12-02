@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import imageCompression from "browser-image-compression";
 import { createClient } from "@/lib/supabase/client";
 import { ImageSquare, UploadSimple, Trash } from "@phosphor-icons/react/dist/ssr";
 
@@ -23,6 +22,7 @@ export default function ImageUploader({
     setBusy(true);
     setError("");
     try {
+      const imageCompression = (await import("browser-image-compression")).default;
       const blob = await imageCompression(file, { maxSizeMB: 0.5, maxWidthOrHeight: 1200, useWebWorker: true });
       const supabase = createClient();
       const path = `${quizId}/${crypto.randomUUID()}`;

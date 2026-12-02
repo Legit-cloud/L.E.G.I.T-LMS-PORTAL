@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { AdminQuestion, Quiz, Section } from "@/lib/types";
 import SectionCard from "./SectionCard";
 import ImportModal from "./ImportModal";
+import Crumbs from "@/components/Crumbs";
 import QuizSettings from "./QuizSettings";
 import { CaretLeft, ChartBar, Plus, FloppyDisk } from "@phosphor-icons/react/dist/ssr";
 
@@ -142,7 +143,7 @@ export default function BuilderClient({ quiz: initialQuiz, initialSections, init
     <div className="max-w-4xl pb-24">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link href="/admin" className="text-sm text-primary hover:underline"><span className="inline-flex items-center gap-1"><CaretLeft size={14} weight="bold" />All exams</span></Link>
+          <Crumbs items={[{ label: "Exams", href: "/admin" }, { label: quiz.title }]} />
           <h1 className="mt-1 text-3xl">{quiz.title}</h1>
         </div>
         <Link href={`/admin/results/${quiz.id}`} className="btn-secondary gap-2"><ChartBar size={16} weight="bold" />View results</Link>

@@ -1,7 +1,9 @@
+import type { Metadata } from "next";
 import { createServerSupabase } from "@/lib/supabase/server";
 import StudentsClient, { type Student } from "@/components/StudentsClient";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Students" };
 
 export default async function StudentsPage() {
   const { data } = await createServerSupabase().from("students").select("*").order("reg_number");

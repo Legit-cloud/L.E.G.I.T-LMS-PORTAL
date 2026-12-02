@@ -1,9 +1,11 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import BuilderClient from "@/components/builder/BuilderClient";
 import type { AdminQuestion, Quiz, Section } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Edit exam" };
 
 export default async function BuilderPage({ params }: { params: { quizId: string } }) {
   const supabase = createServerSupabase();

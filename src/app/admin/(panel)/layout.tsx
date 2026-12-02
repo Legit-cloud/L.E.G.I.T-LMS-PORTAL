@@ -1,18 +1,19 @@
+import { headers } from "next/headers";
 import Logo from "@/components/Logo";
 import AdminNav from "@/components/AdminNav";
 import SignOutButton from "@/components/SignOutButton";
-import { getAdminUser } from "@/lib/supabase/server";
+import { ADMIN_EMAIL_HEADER } from "@/lib/adminHeader";
 
-export default async function PanelLayout({ children }: { children: React.ReactNode }) {
-  const user = await getAdminUser();
-  const initial = (user?.email ?? "A")[0].toUpperCase();
+export default function PanelLayout({ children }: { children: React.ReactNode }) {
+  // The middleware already verified the session once and passes the email along.
+  const email = headers().get(ADMIN_EMAIL_HEADER) ?? "";
   return (
     <div className="min-h-screen bg-n50 md:flex">
       {/* Phone: a compact two-row header. Desktop: the full left rail. */}
       <aside className="bg-rail text-slate-200 md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:gap-8 md:p-5">
         <div className="flex items-center justify-between gap-3 px-4 pt-3 md:block md:p-0">
-          <div className="text-[15px] md:hidden"><Logo dark size={32} /></div>
-          <div className="hidden text-[15px] md:block"><Logo dark stacked /></div>
+          <div className="text-[15px] md:hidden"><Logo dark size={32} href="/admin" /></div>
+          <div className="hidden text-[15px] md:block"><Logo dark stacked href="/admin" /></div>
           <div className="md:hidden"><SignOutButton /></div>
         </div>
         <div className="px-4 pb-3 pt-2 md:p-0">
@@ -21,9 +22,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         </div>
         <div className="mt-auto hidden md:block">
           <div className="flex items-center gap-3 rounded-xl bg-white/5 p-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">{initial}</span>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">{(email[0] ?? "A").toUpperCase()}</span>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm text-white">{user?.email}</div>
+              <div className="truncate text-sm text-white">{email}</div>
               <div className="text-xs text-slate-400">Administrator</div>
             </div>
           </div>

@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { getActiveQuiz, rpc } from "@/lib/sb";
 import type { AttemptResult, Quiz, StudentPaper, StudentQuestion } from "@/lib/types";
 import Header from "./Header";
 import CountdownTimer from "./CountdownTimer";
@@ -15,9 +15,15 @@ type Phase = "loading" | "unavailable" | "gate" | "starting" | "running" | "subm
 type QuizMeta = Pick<Quiz, "id" | "title" | "description" | "time_limit_minutes" | "max_violations" | "require_fullscreen">;
 type Submit = "manual" | "time" | "violations";
 
+/** Faint repeating registration number behind the exam, as one SVG background instead of hundreds of elements. */
+const watermark = (reg: string) => {
+  const safe = reg.replace(/[^A-Z0-9-]/gi, "");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="130"><text x="20" y="75" font-family="sans-serif" font-size="13" font-weight="600" letter-spacing="2" fill="rgba(15,23,42,0.05)" transform="rotate(-14 120 65)">${safe}</text></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+};
+
 export default function QuizClient({ quizId }: { quizId: string }) {
   const router = useRouter();
-  const [supabase] = useState(() => createClient());
   const [phase, setPhase] = useState<Phase>("loading");
   const [quiz, setQuiz] = useState<QuizMeta | null>(null);
   const [name, setName] = useState("");
@@ -47,16 +53,14 @@ export default function QuizClient({ quizId }: { quizId: string }) {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase
-        .from("quizzes").select("id,title,description,time_limit_minutes,max_violations,require_fullscreen")
-        .eq("id", quizId).eq("is_active", true).maybeSingle();
+      const data = await getActiveQuiz<QuizMeta>(quizId);
       if (!data) return setPhase("unavailable");
-      setQuiz(data as QuizMeta);
+      setQuiz(data);
       const d = loadDraft(quizId);
       if (d) setReg(d.reg);
       setPhase("gate");
     })().catch(() => setPhase("unavailable"));
-  }, [quizId, supabase]);
+  }, [quizId]);
 
   const finish = useCallback((result: AttemptResult) => {
     clearDraft(quizId);
@@ -76,7 +80,7 @@ export default function QuizClient({ quizId }: { quizId: string }) {
     try {
       // One call: checks the roster, blocks repeat attempts, and returns THIS student's own paper
       // (random draw from the question pool, shuffled order, shuffled options). No answers included.
-      const { data, error } = await supabase.rpc("start_exam", { p_quiz_id: quizId, p_reg_number: regNorm });
+      const { data, error } = await rpc("start_exam", { p_quiz_id: quizId, p_reg_number: regNorm });
       if (error) {
         if (/not on the approved roster/i.test(error.message)) {
           setGateError("This registration number is not on the approved list. Check it and try again.");
@@ -95,7 +99,7 @@ export default function QuizClient({ quizId }: { quizId: string }) {
       if (paper.already_submitted) {
         leaveFs();
         // Already submitted: show the previous scorecard, no re-entry.
-        const { data: prior, error: pErr } = await supabase.rpc("get_attempt_result", { p_quiz_id: quizId, p_reg_number: regNorm });
+        const { data: prior, error: pErr } = await rpc("get_attempt_result", { p_quiz_id: quizId, p_reg_number: regNorm });
         if (pErr) throw pErr;
         return finish(prior as AttemptResult);
       }
@@ -135,7 +139,7 @@ export default function QuizClient({ quizId }: { quizId: string }) {
     setSubmitError("");
     setPhase("submitting");
     try {
-      const { data, error } = await supabase.rpc("submit_quiz_attempt", {
+      const { data, error } = await rpc("submit_quiz_attempt", {
         p_quiz_id: quizId,
         p_student_name: identity.current.name,
         p_reg_number: identity.current.reg,
@@ -145,7 +149,7 @@ export default function QuizClient({ quizId }: { quizId: string }) {
       if (error) {
         // Duplicate (e.g. retry after a lost response): show the stored scorecard instead.
         if (/already submitted/i.test(error.message)) {
-          const { data: prior } = await supabase.rpc("get_attempt_result", { p_quiz_id: quizId, p_reg_number: identity.current.reg });
+          const { data: prior } = await rpc("get_attempt_result", { p_quiz_id: quizId, p_reg_number: identity.current.reg });
           if (prior) return finish(prior as AttemptResult);
         }
         throw error;
@@ -157,7 +161,7 @@ export default function QuizClient({ quizId }: { quizId: string }) {
       setSubmitError("Your answers are saved on this device but could not be sent. Check your connection and try again.");
       setPhase("running");
     }
-  }, [finish, quizId, supabase]);
+  }, [finish, quizId]);
 
   // ---- exam integrity
   const showToast = useCallback((t: string) => {
@@ -174,7 +178,7 @@ export default function QuizClient({ quizId }: { quizId: string }) {
     const limitReached = (n: number, max: number) => max > 0 && n >= max;
     if (limitReached(violationsRef.current, maxViolations)) setAutoSubmit(true);
     try {
-      const { data } = await supabase.rpc("report_violation", { p_quiz_id: quizId, p_reg_number: identity.current.reg, p_kind: kind });
+      const { data } = await rpc("report_violation", { p_quiz_id: quizId, p_reg_number: identity.current.reg, p_kind: kind });
       const r = data as { count: number; max: number; locked: boolean } | null;
       if (r && !r.hasOwnProperty("submitted")) {
         violationsRef.current = r.count;
@@ -182,7 +186,7 @@ export default function QuizClient({ quizId }: { quizId: string }) {
         if (r.locked) setAutoSubmit(true);
       }
     } catch (err) { console.error("could not report violation", err); }
-  }, [maxViolations, quizId, supabase]);
+  }, [maxViolations, quizId]);
 
   useExamGuard({ enabled: phase === "running", requireFullscreen: needFs, onViolation, onNotice: showToast });
 
@@ -282,12 +286,8 @@ export default function QuizClient({ quizId }: { quizId: string }) {
 
   return (
     <div className="exam-guard page-wash min-h-screen select-none">
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -inset-1/2 flex -rotate-12 flex-wrap content-start gap-x-16 gap-y-14 text-[13px] font-semibold uppercase tracking-widest text-n900/[0.05]">
-          {Array.from({ length: 160 }, (_, i) => <span key={i}>{identity.current.reg}</span>)}
-        </div>
-      </div>
-      <Header progress={(step / flat.length) * 100} right={<CountdownTimer deadline={deadline} onExpire={() => submit("time")} />} />
+      <div className="pointer-events-none fixed inset-0 z-0" aria-hidden="true" style={{ backgroundImage: watermark(identity.current.reg) }} />
+      <Header linkLogo={false} progress={(step / flat.length) * 100} right={<CountdownTimer deadline={deadline} onExpire={() => submit("time")} />} />
       <main className="mx-auto max-w-4xl px-4 py-6 pb-28">
         <div className="card p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3">

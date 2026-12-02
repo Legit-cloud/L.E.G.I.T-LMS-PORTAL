@@ -1,6 +1,5 @@
 "use client";
 import { useMemo, useState } from "react";
-import Papa from "papaparse";
 import type { Attempt } from "@/lib/types";
 import { DownloadSimple, Trash, Users, Trophy, ChartLineUp, CaretLeft } from "@phosphor-icons/react/dist/ssr";
 
@@ -31,7 +30,8 @@ export default function ResultsClient({ initial, sectionTitles, quizId }: { init
 
   const scoreFor = (r: Attempt, title: string) => r.section_scores.find((s) => s.section_title === title);
 
-  function exportCsv() {
+  async function exportCsv() {
+    const Papa = (await import("papaparse")).default;
     const data = sorted.map((r) => {
       const row: Record<string, string | number> = {
         "Reg Number": r.reg_number, "Full Name": r.student_name, "Total Score": r.total_score,
