@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { FileText } from "@phosphor-icons/react/dist/ssr";
 import { createClient } from "@/lib/supabase/client";
@@ -7,6 +7,7 @@ import type { AdminQuestion, Quiz, Section } from "@/lib/types";
 import SectionCard from "./SectionCard";
 import ImportModal from "./ImportModal";
 import Crumbs from "@/components/Crumbs";
+import { audit } from "@/lib/auditClient";
 import QuizSettings from "./QuizSettings";
 import { CaretLeft, ChartBar, Plus, FloppyDisk } from "@phosphor-icons/react/dist/ssr";
 
@@ -29,6 +30,7 @@ export default function BuilderClient({ quiz: initialQuiz, initialSections, init
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [importing, setImporting] = useState(false);
+  const importedSinceSave = useRef(0);
 
   const totalMarks = useMemo(() => questions.reduce((n, q) => n + q.marks, 0), [questions]);
 
@@ -64,6 +66,7 @@ export default function BuilderClient({ quiz: initialQuiz, initialSections, init
     });
     setSections((all) => [...all, ...newSections]);
     setQuestions((all) => [...all, ...newQuestions]);
+    importedSinceSave.current += newQuestions.length;
     setImporting(false);
     setDirty(true);
     setStatus({ kind: "ok", msg: `Imported ${newQuestions.length} questions in ${newSections.length} section${newSections.length === 1 ? "" : "s"}. Review them, then press Save changes.` });
@@ -131,6 +134,12 @@ export default function BuilderClient({ quiz: initialQuiz, initialSections, init
       setSaved({ s: secRows.map((s) => s.id), q: qRows.map((q) => q.id) });
       setDirty(false);
       setStatus({ kind: "ok", msg: "All changes saved." });
+      const imported = importedSinceSave.current; importedSinceSave.current = 0;
+      audit({
+        action: imported ? "quiz.import" : "quiz.content",
+        summary: `Saved questions of “${quiz.title}”: ${secRows.length} section${secRows.length === 1 ? "" : "s"}, ${qRows.length} question${qRows.length === 1 ? "" : "s"}${imported ? `, ${imported} imported from a document` : ""}`,
+        target_type: "quiz", target_id: quiz.id, target_label: quiz.title, details: { sections: secRows.length, questions: qRows.length, imported },
+      });
     } catch (e) {
       console.error("save failed", e);
       setStatus({ kind: "error", msg: "Could not save. Check your connection and try again." });

@@ -2,11 +2,15 @@ import { headers } from "next/headers";
 import Logo from "@/components/Logo";
 import AdminNav from "@/components/AdminNav";
 import SignOutButton from "@/components/SignOutButton";
-import { ADMIN_EMAIL_HEADER } from "@/lib/adminHeader";
+import Link from "next/link";
+import { ADMIN_EMAIL_HEADER, ADMIN_NAME_HEADER } from "@/lib/adminHeader";
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
   // The middleware already verified the session once and passes the email along.
-  const email = headers().get(ADMIN_EMAIL_HEADER) ?? "";
+  const h = headers();
+  const email = h.get(ADMIN_EMAIL_HEADER) ?? "";
+  let name = "";
+  try { name = decodeURIComponent(h.get(ADMIN_NAME_HEADER) ?? ""); } catch { /* ignore */ }
   return (
     <div className="min-h-screen bg-n50 md:flex">
       {/* Phone: a compact two-row header. Desktop: the full left rail. */}
@@ -22,13 +26,14 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
         </div>
         <div className="mt-auto hidden md:block">
           <div className="flex items-center gap-3 rounded-xl bg-white/5 p-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">{(email[0] ?? "A").toUpperCase()}</span>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">{(name[0] ?? email[0] ?? "A").toUpperCase()}</span>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm text-white">{email}</div>
-              <div className="text-xs text-slate-400">Administrator</div>
+              <div className="truncate text-sm font-medium text-white">{name || "Administrator"}</div>
+              <div className="truncate text-xs text-slate-400" title={email}>{email}</div>
             </div>
           </div>
-          <div className="mt-3"><SignOutButton /></div>
+          <Link href="/admin/who" className="mt-2 block rounded-xl px-3 py-2 text-sm text-slate-300 transition hover:bg-white/10 hover:text-white">Not {name || "you"}? Switch</Link>
+          <SignOutButton />
         </div>
       </aside>
       <main className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8 xl:px-10"><div className="max-w-6xl">{children}</div></main>

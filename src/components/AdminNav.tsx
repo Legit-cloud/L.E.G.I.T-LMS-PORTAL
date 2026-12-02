@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardText, Users } from "@phosphor-icons/react/dist/ssr";
+import { ClipboardText, ClockCounterClockwise, Users } from "@phosphor-icons/react/dist/ssr";
 
 const items = [
   { href: "/admin", label: "Exams", Icon: ClipboardText, match: (p: string) => p === "/admin" || p.startsWith("/admin/builder") || p.startsWith("/admin/results") },
   { href: "/admin/students", label: "Students", Icon: Users, match: (p: string) => p.startsWith("/admin/students") },
+  { href: "/admin/audit", label: "Activity", Icon: ClockCounterClockwise, match: (p: string) => p.startsWith("/admin/audit") },
 ];
 
 export default function AdminNav() {

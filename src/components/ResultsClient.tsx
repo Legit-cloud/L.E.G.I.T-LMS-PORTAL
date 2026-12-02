@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import type { Attempt } from "@/lib/types";
+import { EmptyResults } from "@/components/illustrations";
 import { DownloadSimple, Trash, Users, Trophy, ChartLineUp, CaretLeft } from "@phosphor-icons/react/dist/ssr";
 
 type SortKey = "reg_number" | "student_name" | "total_score" | "submitted_at" | "violations";
@@ -110,7 +111,7 @@ export default function ResultsClient({ initial, sectionTitles, quizId }: { init
             <button className="mt-3 inline-flex items-center gap-1 text-sm text-danger hover:underline" onClick={() => setToDelete(r)}><Trash size={14} weight="bold" />Delete attempt</button>
           </li>
         ))}
-        {!rows.length && <li className="card p-6 text-center text-sm">No submissions yet.</li>}
+        {!rows.length && <li className="card flex flex-col items-center p-8 text-center"><EmptyResults className="h-32 w-auto" /><p className="mt-2 font-medium text-n900">No submissions yet</p><p className="mt-1 text-sm">Results appear here as students finish.</p></li>}
       </ul>
 
       <div className="card mt-4 hidden overflow-x-auto md:block">
@@ -144,7 +145,7 @@ export default function ResultsClient({ initial, sectionTitles, quizId }: { init
                 <td className="px-3 py-2 text-right"><button className="inline-flex items-center gap-1 text-danger hover:underline" onClick={() => setToDelete(r)}><Trash size={14} weight="bold" />Delete</button></td>
               </tr>
             ))}
-            {!rows.length && <tr><td className="px-3 py-6 text-center" colSpan={7 + cols.length}>No submissions yet.</td></tr>}
+            {!rows.length && <tr><td colSpan={7 + cols.length}><div className="flex flex-col items-center px-3 py-10 text-center"><EmptyResults className="h-36 w-auto" /><p className="mt-2 font-medium text-n900">No submissions yet</p><p className="mt-1 text-sm">Results appear here as students finish.</p></div></td></tr>}
           </tbody>
         </table>
       </div>

@@ -42,6 +42,19 @@ draw a random subset from a bigger pool (for example a pool of 100 with 60 drawn
 question order and answer options. Grading only counts the questions on that student's own paper, and the
 exam clock comes from the server, not the browser.
 
+## Team use and the activity log
+
+Several teammates can sign in to one shared account at the same time. Each person enters their own name when
+they sign in, and every action (creating or editing exams, activating, student changes, deleting an attempt,
+sign-ins) is recorded under that name on the **Activity** page. Signing out only ends your own session.
+Run `supabase/migrations/007_audit_log.sql` once in the Supabase SQL editor to create the log. A shared account
+cannot prove who is typing a name, so use separate accounts if you ever need that guarantee.
+
+## Capacity and load testing
+
+Students talk straight to Supabase (not through Vercel functions), so the limit is your Supabase plan. Before an
+important exam run `scripts/loadtest.mjs` against a test exam (see the header of that file).
+
 ## Exam integrity (anti-cheating)
 
 During an exam, copy, cut, paste, right-click, drag, text selection, printing and the developer-tool shortcuts

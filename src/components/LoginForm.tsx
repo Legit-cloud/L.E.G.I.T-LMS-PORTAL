@@ -5,6 +5,7 @@ import { Eye, EyeSlash, Lock, Warning, CircleNotch } from "@phosphor-icons/react
 const MESSAGES: Record<string, string> = {
   invalid: "That email or password is not correct. Check them and try again.",
   missing: "Enter your email and password.",
+  name: "Enter your name so your team can see who made each change.",
 };
 
 /** A normal HTML form posting to the server. The JavaScript here only adds the show/hide toggle and the busy state. */
@@ -18,8 +19,12 @@ export default function LoginForm({ error }: { error?: string }) {
           <Warning size={18} weight="fill" className="mt-0.5 shrink-0" />{MESSAGES[error] ?? MESSAGES.invalid}
         </p>
       )}
-      <label className="label" htmlFor="email">Email address</label>
-      <input id="email" name="email" type="email" required autoFocus autoComplete="username" className="input" placeholder="you@school.com" />
+      <label className="label" htmlFor="name">Your name</label>
+      <input id="name" name="name" type="text" required autoFocus maxLength={40} autoComplete="name" className="input" placeholder="e.g. Tunde" />
+      <p className="mt-1.5 text-[12px]">Several teammates can share one account, so every action is recorded under this name.</p>
+
+      <label className="label mt-4" htmlFor="email">Email address</label>
+      <input id="email" name="email" type="email" required autoComplete="username" className="input" placeholder="you@school.com" />
 
       <label className="label mt-4" htmlFor="password">Password</label>
       <div className="relative">

@@ -5,22 +5,18 @@ import { cookies } from "next/headers";
 /** Session-aware client for server components / route handlers (anon key + user cookie). */
 export function createServerSupabase() {
   const cookieStore = cookies();
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll: () => cookieStore.getAll(),
-        setAll: (list: { name: string; value: string; options: CookieOptions }[]) => {
-          try {
-            list.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
-          } catch {
-            /* called from a server component; middleware refreshes the session */
-          }
-        },
+  return createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    cookies: {
+      getAll: () => cookieStore.getAll(),
+      setAll: (list: { name: string; value: string; options: CookieOptions }[]) => {
+        try {
+          list.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+        } catch {
+          /* called from a server component; the middleware refreshes the session */
+        }
       },
-    }
-  );
+    },
+  });
 }
 
 /** Service-role client. Server-only. Bypasses RLS. */
@@ -30,9 +26,9 @@ export function createServiceClient() {
   });
 }
 
-/** Returns the signed-in admin user or null. */
+/** The signed-in admin account ({ email }) or null. The token is verified, not just read. */
 export async function getAdminUser() {
-  const supabase = createServerSupabase();
-  const { data } = await supabase.auth.getUser();
-  return data.user;
+  const { data } = await createServerSupabase().auth.getClaims();
+  const email = data?.claims?.email as string | undefined;
+  return data?.claims ? { email: email ?? "" } : null;
 }

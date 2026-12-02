@@ -29,7 +29,7 @@ export default function NewQuizForm() {
   }
 
   return (
-    <form onSubmit={create} className="card mt-6 grid gap-4 p-5 sm:p-6 sm:grid-cols-[1fr_9rem_auto] sm:items-end">
+    <form onSubmit={create} id="new" className="card scroll-mt-6 grid gap-4 p-5 sm:grid-cols-[1fr_9rem_auto] sm:items-end sm:p-6">
       <div>
         <label className="label" htmlFor="qt">New exam title</label>
         <input id="qt" className="input" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="SS3 Mock Examination" />

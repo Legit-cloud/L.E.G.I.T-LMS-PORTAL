@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { MagnifyingGlass, PencilSimple, Plus, Trash, UploadSimple, Users, Check, X, ArrowsClockwise, Warning } from "@phosphor-icons/react/dist/ssr";
 import { createClient } from "@/lib/supabase/client";
+import { audit } from "@/lib/auditClient";
 
 export type Student = { reg_number: string; full_name: string; class_level: string; gender: string | null };
 
@@ -70,6 +71,7 @@ export default function StudentsClient({ initial }: { initial: Student[] }) {
     setBusy(false);
     if (error) return fail(prettyError(error));
     setRows((r) => [...r, row]);
+    audit({ action: "student.add", summary: `Added student ${row.full_name} (${row.reg_number})`, target_type: "student", target_id: row.reg_number, target_label: row.full_name });
     setForm({ ...form, full_name: "", reg_number: "" });
     ok(`Added ${row.full_name} (${row.reg_number}).`);
   }
@@ -86,6 +88,8 @@ export default function StudentsClient({ initial }: { initial: Student[] }) {
     setBusy(false);
     if (error) return fail(prettyError(error));
     setRows((r) => r.map((x) => (x.reg_number === editing ? next : x)));
+    const was = rows.find((x) => x.reg_number === editing);
+    audit({ action: "student.update", summary: `Edited student ${was?.full_name ?? next.full_name}${was && was.reg_number !== next.reg_number ? `: registration number ${was.reg_number} to ${next.reg_number}` : ""}${was && was.full_name !== next.full_name ? `: renamed to ${next.full_name}` : ""}`, target_type: "student", target_id: next.reg_number, target_label: next.full_name, details: { before: was, after: next } });
     setEditing(null); setDraft(null);
     ok(`Saved ${next.full_name}.`);
   }
@@ -97,6 +101,7 @@ export default function StudentsClient({ initial }: { initial: Student[] }) {
     setBusy(false);
     if (error) { setToDelete(null); return fail(error.message); }
     setRows((r) => r.filter((x) => x.reg_number !== toDelete.reg_number));
+    audit({ action: "student.delete", summary: `Removed student ${toDelete.full_name} (${toDelete.reg_number})`, target_type: "student", target_id: toDelete.reg_number, target_label: toDelete.full_name });
     ok(`Removed ${toDelete.full_name}.`);
     setToDelete(null);
   }
@@ -129,6 +134,7 @@ export default function StudentsClient({ initial }: { initial: Student[] }) {
     setBusy(false);
     if (error) return fail(prettyError(error));
     setRows((r) => [...r, ...bulk.rows]);
+    audit({ action: "student.bulk_add", summary: `Added ${bulk.rows.length} students in bulk`, target_type: "student", details: { count: bulk.rows.length } });
     setBulkText(""); setBulkOpen(false);
     ok(`Added ${bulk.rows.length} students.`);
   }
