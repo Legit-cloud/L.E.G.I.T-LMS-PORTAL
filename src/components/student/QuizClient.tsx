@@ -10,6 +10,8 @@ import { ArrowLeft, ArrowRight, Check, CheckCircle, Warning, Lock, Timer, Shield
 import { KIND_LABEL, useExamGuard, type ViolationKind } from "./useExamGuard";
 import WarningBar from "./WarningBar";
 import SiteFooter from "@/components/SiteFooter";
+import QuestionImage from "@/components/QuestionImage";
+import { parseImg } from "@/lib/images";
 
 type Phase = "loading" | "unavailable" | "gate" | "starting" | "running" | "submitting";
 type QuizMeta = Pick<Quiz, "id" | "title" | "description" | "time_limit_minutes" | "max_violations" | "require_fullscreen">;
@@ -106,7 +108,10 @@ export default function QuizClient({ quizId }: { quizId: string }) {
       const draft = loadDraft(quizId);
       setAnswers(draft && draft.reg === regNorm ? draft.answers : {});
       setSections(paper.sections.map((sc) => ({ id: sc.id, title: sc.title })));
-      setQuestions(paper.sections.flatMap((sc) => sc.questions));
+      const allQuestions = paper.sections.flatMap((sc) => sc.questions);
+      setQuestions(allQuestions);
+      // Fetch every question image in the background now, so moving between questions never waits on the network.
+      allQuestions.forEach((q) => { const im = parseImg(q.image_url); if (im) new Image().src = im.src; });
       // The clock comes from the server, so clearing browser storage cannot reset it.
       setDeadline(Date.now() + paper.seconds_left * 1000);
       setStep(0);
@@ -331,8 +336,7 @@ export default function QuizClient({ quizId }: { quizId: string }) {
           <p className="mt-2 whitespace-pre-wrap text-xl font-semibold leading-snug text-n900">{cur.text}</p>
           {cur.image_url && (
             <div className="mt-4 rounded-xl border border-n300/60 bg-n50 p-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={cur.image_url} alt="Question diagram" className="mx-auto max-h-60 object-contain" />
+              <QuestionImage url={cur.image_url} />
             </div>
           )}
           <p className="eyebrow mt-6">Select only one</p>

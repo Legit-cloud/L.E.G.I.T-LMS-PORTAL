@@ -6,6 +6,7 @@ import type { AttemptResult } from "@/lib/types";
 import Header from "./Header";
 import { loadResult } from "./storage";
 import SiteFooter from "@/components/SiteFooter";
+import QuestionImage from "@/components/QuestionImage";
 
 const COLORS = ["#2563EB", "#0D9488", "#1D4ED8", "#CBD5E1", "#334155"];
 
@@ -138,8 +139,7 @@ export default function ResultClient({ quizId }: { quizId: string }) {
                         <p className="mt-2 whitespace-pre-wrap text-lg font-semibold leading-snug text-n900">{q.text}</p>
                         {q.image_url && (
                           <div className="mt-3 rounded-xl border border-n300/60 bg-n50 p-3">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={q.image_url} alt="Question diagram" className="mx-auto max-h-60 object-contain" />
+                            <QuestionImage url={q.image_url} />
                           </div>
                         )}
                         <ul className="mt-4 space-y-2">

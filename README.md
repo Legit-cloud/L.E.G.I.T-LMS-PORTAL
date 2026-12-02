@@ -42,6 +42,14 @@ draw a random subset from a bigger pool (for example a pool of 100 with 60 drawn
 question order and answer options. Grading only counts the questions on that student's own paper, and the
 exam clock comes from the server, not the browser.
 
+## Question images
+
+Best: **SVG** for diagrams (uploaded untouched, tiny and sharp on any screen) and **WebP/JPEG** for photos (resized
+to 1200 px wide and compressed automatically). In the builder you can upload a file, or press **Use a web link** and
+paste a Wikimedia Commons link: the image is copied into your own storage so exam day never depends on Wikimedia.
+Limits: SVG 300 KB, imported photos 700 KB. Each image's size is saved with its link so the page reserves the right
+space, and all of a student's images are fetched in the background when the exam starts.
+
 ## Team use and the activity log
 
 Several teammates can sign in to one shared account at the same time. Each person enters their own name when
