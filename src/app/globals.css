@@ -5,7 +5,7 @@
 @layer base {
   html { background: #F8FAFC; }
   body { @apply bg-n50 text-n700 font-sans text-[15px] antialiased; }
-  h1, h2, h3 { @apply text-n900 font-bold; }
+  h1, h2, h3 { @apply text-n900 font-bold tracking-tight; }
   h1 { @apply text-2xl; }
   h2 { @apply text-xl; }
   h3 { @apply text-base; }
@@ -13,14 +13,17 @@
 }
 
 @layer components {
-  .btn { @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
-  .btn-primary { @apply btn bg-primary text-white hover:bg-primary-hover; }
+  .btn { @apply inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-primary text-white shadow-sm hover:bg-primary-hover hover:shadow-lift; }
   .btn-secondary { @apply btn border border-n300 bg-white text-n900 hover:bg-n100; }
   .btn-danger { @apply btn bg-danger text-white hover:opacity-90; }
   .btn-ghost { @apply btn text-n700 hover:bg-n100; }
-  .input { @apply w-full rounded-md border border-n300 bg-white px-3 py-2 text-[15px] text-n900 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20; }
-  .label { @apply mb-1 block text-[13px] font-medium text-n700; }
-  .card { @apply rounded-lg border border-n300 bg-white; }
-  .section-card { @apply card relative overflow-hidden pl-1; }
+  .input { @apply w-full rounded-xl border border-n300 bg-white px-3.5 py-2.5 text-[15px] text-n900 placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10; }
+  .label { @apply mb-1.5 block text-[13px] font-medium text-n700; }
+  .card { @apply rounded-2xl border border-n300/60 bg-white shadow-card; }
+  .section-card { @apply card relative overflow-hidden; }
   .section-card::before { content: ""; @apply absolute inset-y-0 left-0 w-1 bg-primary; }
+  .eyebrow { @apply font-mono text-[12px] font-normal uppercase tracking-[0.14em] text-slate-500; }
+  .chip { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+  .page-wash { background: linear-gradient(180deg, #E8F0FF 0%, #F8FAFC 360px); }
 }

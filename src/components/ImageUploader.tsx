@@ -2,6 +2,7 @@
 import { useState } from "react";
 import imageCompression from "browser-image-compression";
 import { createClient } from "@/lib/supabase/client";
+import { ImageSquare, UploadSimple, Trash } from "@phosphor-icons/react/dist/ssr";
 
 export default function ImageUploader({
   quizId,
@@ -40,14 +41,14 @@ export default function ImageUploader({
     <div>
       {value && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={value} alt="Question" className="mb-2 max-h-40 rounded border border-n300 object-contain" />
+        <img src={value} alt="Question" className="mb-2 max-h-40 rounded-xl border border-n300/60 object-contain" />
       )}
       <div className="flex items-center gap-2">
         <label className="btn-secondary cursor-pointer">
-          {busy ? "Uploading" : value ? "Replace image" : "Upload image"}
+          <ImageSquare size={16} weight="bold" className="mr-2" />{busy ? "Uploading" : value ? "Replace image" : "Upload image"}
           <input type="file" accept="image/*" className="sr-only" onChange={onFile} disabled={busy} />
         </label>
-        {value && <button type="button" className="btn-ghost" onClick={() => onChange(null)}>Remove</button>}
+        {value && <button type="button" className="btn-ghost" onClick={() => onChange(null)}><Trash size={14} weight="bold" className="mr-1" />Remove</button>}
       </div>
       {error && <p className="mt-1 text-sm text-danger">{error}</p>}
     </div>

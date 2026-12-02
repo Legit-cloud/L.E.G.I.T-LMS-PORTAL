@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { AdminQuestion, Quiz, Section } from "@/lib/types";
 import SectionCard from "./SectionCard";
 import QuizSettings from "./QuizSettings";
+import { CaretLeft, ChartBar, Plus, FloppyDisk } from "@phosphor-icons/react/dist/ssr";
 
 type Props = { quiz: Quiz; initialSections: Section[]; initialQuestions: AdminQuestion[] };
 
@@ -119,10 +120,10 @@ export default function BuilderClient({ quiz: initialQuiz, initialSections, init
     <div className="mx-auto max-w-3xl pb-24">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link href="/admin" className="text-sm text-primary hover:underline">‹ All exams</Link>
-          <h1 className="mt-1">{quiz.title}</h1>
+          <Link href="/admin" className="text-sm text-primary hover:underline"><span className="inline-flex items-center gap-1"><CaretLeft size={14} weight="bold" />All exams</span></Link>
+          <h1 className="mt-1 text-3xl">{quiz.title}</h1>
         </div>
-        <Link href={`/admin/results/${quiz.id}`} className="btn-secondary">View results</Link>
+        <Link href={`/admin/results/${quiz.id}`} className="btn-secondary gap-2"><ChartBar size={16} weight="bold" />View results</Link>
       </div>
 
       <QuizSettings quiz={quiz} onChange={setQuiz} unsaved={dirty} />
@@ -160,14 +161,14 @@ export default function BuilderClient({ quiz: initialQuiz, initialSections, init
         ))}
       </div>
 
-      <button className="btn-secondary mt-5 w-full border-dashed" onClick={addSection}>Add section</button>
+      <button className="btn-secondary mt-5 w-full gap-2 border-dashed py-3" onClick={addSection}><Plus size={16} weight="bold" />Add section</button>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-n300 bg-white/95 px-5 py-3 backdrop-blur md:left-60">
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-n300/60 bg-white/90 px-5 py-3 backdrop-blur md:left-60">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
           <p className={`min-w-0 truncate text-sm ${status.kind === "error" ? "text-danger" : status.kind === "ok" ? "text-teal" : ""}`} role="status">
             {status.msg || `${sections.length} sections, ${questions.length} questions, ${totalMarks} marks${dirty ? " (unsaved changes)" : ""}`}
           </p>
-          <button className="btn-primary shrink-0" onClick={save} disabled={busy || !dirty}>{busy ? "Saving" : "Save changes"}</button>
+          <button className="btn-primary shrink-0 gap-2" onClick={save} disabled={busy || !dirty}><FloppyDisk size={16} weight="bold" />{busy ? "Saving" : "Save changes"}</button>
         </div>
       </div>
     </div>

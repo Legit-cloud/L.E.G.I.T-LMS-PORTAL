@@ -1,6 +1,7 @@
 "use client";
 import type { AdminQuestion } from "@/lib/types";
 import ImageUploader from "@/components/ImageUploader";
+import { ArrowUp, ArrowDown, Trash, Plus, X } from "@phosphor-icons/react/dist/ssr";
 
 type Props = {
   quizId: string;
@@ -19,13 +20,13 @@ export default function QuestionCard({ quizId, q, number, isFirst, isLast, onCha
   const setOption = (i: number, v: string) => onChange({ options: q.options.map((o, idx) => (idx === i ? v : o)) });
 
   return (
-    <div className="rounded-md border border-n300 bg-n100 p-4">
+    <div className="rounded-xl border border-n300/60 bg-n50 p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-[13px] uppercase text-n700">Question {String(number).padStart(2, "0")}</span>
         <div className="ml-auto flex gap-1 text-sm">
-          <button className="btn-ghost px-2 py-1" disabled={isFirst} onClick={() => onMove(-1)}>Up</button>
-          <button className="btn-ghost px-2 py-1" disabled={isLast} onClick={() => onMove(1)}>Down</button>
-          <button className="btn-ghost px-2 py-1 text-danger" onClick={onDelete}>Remove</button>
+          <button className="btn-ghost gap-1 px-2 py-1" disabled={isFirst} onClick={() => onMove(-1)}><ArrowUp size={14} weight="bold" />Up</button>
+          <button className="btn-ghost gap-1 px-2 py-1" disabled={isLast} onClick={() => onMove(1)}><ArrowDown size={14} weight="bold" />Down</button>
+          <button className="btn-ghost gap-1 px-2 py-1 text-danger" onClick={onDelete}><Trash size={14} weight="bold" />Remove</button>
         </div>
       </div>
 
@@ -72,15 +73,15 @@ export default function QuestionCard({ quizId, q, number, isFirst, isLast, onCha
                     onChange({ options, correct_option: correct });
                   }}
                 >
-                  ×
+                  <X size={14} weight="bold" />
                 </button>
               )}
             </div>
           ))}
         </div>
         {q.options.length < 6 && (
-          <button className="btn-ghost mt-2 px-2 py-1 text-[13px]" onClick={() => onChange({ options: [...q.options, ""] })}>
-            Add option
+          <button className="btn-ghost mt-2 gap-1 px-2 py-1 text-[13px]" onClick={() => onChange({ options: [...q.options, ""] })}>
+            <Plus size={14} weight="bold" /> Add option
           </button>
         )}
       </fieldset>

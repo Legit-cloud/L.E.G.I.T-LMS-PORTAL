@@ -14,6 +14,7 @@ const config: Config = {
         n900: "#0F172A",
         rail: "#1E293B",
         danger: "#EF4444",
+        tint: { blue: "#EFF6FF", teal: "#F0FDFA", amber: "#FFFBEB", rose: "#FFF1F2", violet: "#F5F3FF" },
       },
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],
@@ -24,6 +25,10 @@ const config: Config = {
           "0%": { transform: "translateY(-10vh) rotate(0deg)", opacity: "1" },
           "100%": { transform: "translateY(105vh) rotate(720deg)", opacity: "0.9" },
         },
+      },
+      boxShadow: {
+        card: "0 1px 2px rgba(15,23,42,.04), 0 10px 30px -12px rgba(15,23,42,.14)",
+        lift: "0 2px 4px rgba(15,23,42,.05), 0 18px 40px -14px rgba(37,99,235,.28)",
       },
       animation: { confetti: "confetti 3.2s linear forwards" },
     },

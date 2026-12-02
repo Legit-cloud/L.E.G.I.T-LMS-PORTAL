@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createServerSupabase } from "@/lib/supabase/server";
 import ResultsClient from "@/components/ResultsClient";
 import type { Attempt, Quiz } from "@/lib/types";
+import { CaretLeft } from "@phosphor-icons/react/dist/ssr";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +18,8 @@ export default async function ResultsPage({ params }: { params: { quizId: string
   ]);
   return (
     <div className="mx-auto max-w-6xl">
-      <Link href="/admin" className="text-sm text-primary hover:underline">‹ All exams</Link>
-      <h1 className="mt-1">{(quiz as Quiz).title}: results</h1>
+      <Link href="/admin" className="text-sm text-primary hover:underline"><span className="inline-flex items-center gap-1"><CaretLeft size={14} weight="bold" />All exams</span></Link>
+      <h1 className="mt-1 text-3xl">{(quiz as Quiz).title}: results</h1>
       <ResultsClient
         initial={(attempts ?? []) as Attempt[]}
         sectionTitles={(sections ?? []).map((s) => s.title as string)}

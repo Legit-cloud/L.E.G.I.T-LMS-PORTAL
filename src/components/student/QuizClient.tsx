@@ -6,6 +6,7 @@ import type { AttemptResult, Quiz, Section, StudentQuestion } from "@/lib/types"
 import Header from "./Header";
 import CountdownTimer from "./CountdownTimer";
 import { clearDeadline, clearDraft, getDeadline, loadDraft, saveDraft, saveResult } from "./storage";
+import { ArrowLeft, ArrowRight, Check, CheckCircle, Warning, Lock, Timer } from "@phosphor-icons/react/dist/ssr";
 
 type Phase = "loading" | "unavailable" | "gate" | "starting" | "running" | "submitting";
 type QuizMeta = Pick<Quiz, "id" | "title" | "description" | "time_limit_minutes">;
@@ -134,7 +135,7 @@ export default function QuizClient({ quizId }: { quizId: string }) {
   if (phase === "unavailable")
     return (
       <Shell>
-        <div className="card p-6">
+        <div className="card p-8">
           <h2>Exam unavailable</h2>
           <p className="mt-2">This exam link is not active. Check with your instructor that the exam has started.</p>
         </div>
@@ -144,12 +145,15 @@ export default function QuizClient({ quizId }: { quizId: string }) {
   if (phase === "gate" || phase === "starting") {
     return (
       <Shell>
-        <form onSubmit={start} className="card p-6">
-          <p className="font-mono text-[13px] uppercase tracking-wide">Exam</p>
-          <h1 className="mt-1">{quiz!.title}</h1>
+        <form onSubmit={start} className="card p-6 sm:p-8">
+          <span className="chip bg-tint-blue text-primary">Online exam</span>
+          <h1 className="mt-3 text-3xl leading-tight">{quiz!.title}</h1>
           {quiz!.description && <p className="mt-2">{quiz!.description}</p>}
-          <p className="mt-3 text-sm">Time allowed: <b className="text-n900">{quiz!.time_limit_minutes} minutes</b>. You can submit once only.</p>
-          <div className="mt-5">
+          <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
+            <div className="rounded-xl bg-tint-blue p-3"><dt className="eyebrow flex items-center gap-1.5"><Timer size={14} weight="bold" />Time allowed</dt><dd className="mt-1 text-lg font-bold text-n900">{quiz!.time_limit_minutes} min</dd></div>
+            <div className="rounded-xl bg-tint-amber p-3"><dt className="eyebrow flex items-center gap-1.5"><Lock size={14} weight="bold" />Attempts</dt><dd className="mt-1 text-lg font-bold text-n900">One only</dd></div>
+          </dl>
+          <div className="mt-6">
             <label className="label" htmlFor="name">Full Name</label>
             <input id="name" className="input" required value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
           </div>
@@ -157,8 +161,8 @@ export default function QuizClient({ quizId }: { quizId: string }) {
             <label className="label" htmlFor="reg">Registration Number</label>
             <input id="reg" className="input font-mono uppercase" required placeholder="LEGIT-S3-148" value={reg} onChange={(e) => setReg(e.target.value)} autoCapitalize="characters" autoComplete="off" />
           </div>
-          {gateError && <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-danger">{gateError}</p>}
-          <button className="btn-primary mt-5 w-full" disabled={phase === "starting"}>{phase === "starting" ? "Checking" : "Start Exam"}</button>
+          {gateError && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-tint-rose px-3.5 py-2.5 text-sm text-danger"><Warning size={18} weight="fill" className="mt-0.5 shrink-0" />{gateError}</p>}
+          <button className="btn-primary mt-6 w-full py-3" disabled={phase === "starting"}>{phase === "starting" ? "Checking" : "Start Exam"}</button>
         </form>
       </Shell>
     );
@@ -178,74 +182,88 @@ export default function QuizClient({ quizId }: { quizId: string }) {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="page-wash min-h-screen">
       <Header progress={(step / sections.length) * 100} right={<CountdownTimer deadline={deadline} onExpire={submit} />} />
-      <main className="mx-auto max-w-3xl px-4 py-6">
-        <div className="flex flex-wrap items-center gap-2" aria-label="Sections">
-          {sections.map((s, i) => {
-            const qs = questions.filter((q) => q.section_id === s.id);
-            const done = qs.length > 0 && qs.every((q) => answers[q.id] !== undefined);
-            return (
-              <button
-                key={s.id}
-                onClick={() => setStep(i)}
-                aria-current={i === step ? "step" : undefined}
-                aria-label={`Go to section ${i + 1}`}
-                className={`h-9 min-w-9 rounded-full border px-3 text-sm font-medium ${
-                  i === step ? "border-primary bg-primary text-white" : done ? "border-teal bg-teal-50 text-teal" : "border-n300 bg-white text-n700 hover:bg-n100"
-                }`}
-              >
-                {i + 1}
-              </button>
-            );
-          })}
+      <main className="mx-auto max-w-4xl px-4 py-6">
+        <div className="card p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="eyebrow">Section {step + 1} of {sections.length}</p>
+            <p className="text-[13px]">{answered} of {questions.length} answered</p>
+          </div>
+          <div className="mt-3 flex gap-1.5" aria-hidden="true">
+            {sections.map((s, i) => <span key={s.id} className={`h-1.5 flex-1 rounded-full ${i < step ? "bg-primary" : i === step ? "bg-primary/50" : "bg-n300/70"}`} />)}
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Sections">
+            {sections.map((s, i) => {
+              const qs = questions.filter((q) => q.section_id === s.id);
+              const done = qs.length > 0 && qs.every((q) => answers[q.id] !== undefined);
+              return (
+                <button
+                  key={s.id}
+                  onClick={() => { setStep(i); window.scrollTo({ top: 0 }); }}
+                  aria-current={i === step ? "step" : undefined}
+                  aria-label={`Go to section ${i + 1}${done ? " (complete)" : ""}`}
+                  className={`h-10 min-w-10 rounded-full text-sm font-semibold transition ${
+                    i === step ? "bg-primary text-white shadow-lift" : done ? "bg-tint-teal text-teal ring-1 ring-teal/40" : "bg-n100 text-n700 hover:bg-n300/60"
+                  }`}
+                >
+                  {done && i !== step ? <Check size={16} weight="bold" className="mx-auto" /> : i + 1}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <section className="section-card mt-5 p-5">
-          <p className="font-mono text-[13px] uppercase tracking-wide">Section {step + 1} of {sections.length}</p>
-          <h2 className="mt-1">{sec.title}</h2>
+        <h2 className="mb-3 mt-7 text-2xl">{sec.title}</h2>
 
-          <ol className="mt-5 space-y-8">
-            {secQs.map((q, qi) => (
-              <li key={q.id}>
-                <p className="font-mono text-[13px] uppercase text-n700">Question {String(qi + 1).padStart(2, "0")}</p>
-                <p className="mt-1 whitespace-pre-wrap text-n900">{q.text}</p>
-                {q.image_url && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={q.image_url} alt="Question diagram" className="mt-3 max-h-60 object-contain" />
-                )}
-                <p className="mt-4 font-mono text-[12px] uppercase tracking-wide text-slate-400">Select only one</p>
-                <div role="radiogroup" className="mt-2 space-y-2">
-                  {q.options.map((opt, oi) => {
-                    const selected = answers[q.id] === oi;
-                    return (
-                      <label
-                        key={oi}
-                        className={`flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5 ${selected ? "border-primary bg-teal-50" : "border-n300 bg-white hover:bg-n100"}`}
-                      >
-                        <input type="radio" name={q.id} className="mt-1 h-4 w-4 accent-primary" checked={selected} onChange={() => choose(q.id, oi)} />
-                        <span className="text-n900">{opt}</span>
-                      </label>
-                    );
-                  })}
+        <ol className="space-y-5">
+          {secQs.map((q, qi) => (
+            <li key={q.id} className="section-card p-5 sm:p-7">
+              <p className="eyebrow">Question {String(qi + 1).padStart(2, "0")}</p>
+              <p className="mt-2 whitespace-pre-wrap text-lg font-semibold leading-snug text-n900">{q.text}</p>
+              {q.image_url && (
+                <div className="mt-4 rounded-xl border border-n300/60 bg-n50 p-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={q.image_url} alt="Question diagram" className="mx-auto max-h-60 object-contain" />
                 </div>
-              </li>
-            ))}
-            {secQs.length === 0 && <li>This section has no questions.</li>}
-          </ol>
-        </section>
+              )}
+              <p className="eyebrow mt-6">Select only one</p>
+              <div role="radiogroup" className="mt-3 space-y-2.5">
+                {q.options.map((opt, oi) => {
+                  const selected = answers[q.id] === oi;
+                  return (
+                    <label
+                      key={oi}
+                      className={`flex cursor-pointer items-center gap-3.5 rounded-xl border px-4 py-3.5 transition ${
+                        selected ? "border-primary bg-primary text-white shadow-lift" : "border-n300 bg-white hover:border-primary/50 hover:bg-tint-blue"
+                      }`}
+                    >
+                      <input type="radio" name={q.id} className="sr-only" checked={selected} onChange={() => choose(q.id, oi)} />
+                      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${selected ? "bg-white/20 text-white" : "bg-n100 text-n700"}`}>{"ABCDEF"[oi]}</span>
+                      <span className={`flex-1 ${selected ? "font-medium" : "text-n900"}`}>{opt}</span>
+                      {selected && <CheckCircle size={22} weight="fill" />}
+                    </label>
+                  );
+                })}
+              </div>
+            </li>
+          ))}
+          {secQs.length === 0 && <li className="card p-6">This section has no questions.</li>}
+        </ol>
 
-        {submitError && <p role="alert" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-danger">{submitError}</p>}
+        {submitError && <p role="alert" className="mt-5 rounded-xl bg-tint-rose px-4 py-3 text-sm text-danger">{submitError}</p>}
 
-        <div className="mt-6 flex items-center justify-between gap-3">
-          <button className="btn-secondary" disabled={step === 0 || busy} onClick={() => { setStep(step - 1); window.scrollTo({ top: 0 }); }}>‹ Previous Section</button>
-          {isLast ? (
-            <button className="btn-primary" disabled={busy} onClick={confirmSubmit}>{busy ? "Submitting" : "Submit Exam"}</button>
-          ) : (
-            <button className="btn-primary" disabled={busy} onClick={() => { setStep(step + 1); window.scrollTo({ top: 0 }); }}>Next Section ›</button>
-          )}
+        <div className="sticky bottom-0 -mx-4 mt-6 border-t border-n300/60 bg-white/90 px-4 py-3 backdrop-blur">
+          <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
+            <button className="btn-secondary gap-2" disabled={step === 0 || busy} onClick={() => { setStep(step - 1); window.scrollTo({ top: 0 }); }}><ArrowLeft size={16} weight="bold" /> Previous Section</button>
+            <p className="hidden text-[13px] sm:block">Answers are saved on this device as you go.</p>
+            {isLast ? (
+              <button className="btn-primary gap-2" disabled={busy} onClick={confirmSubmit}>{busy ? "Submitting" : <>Submit Exam <Check size={16} weight="bold" /></>}</button>
+            ) : (
+              <button className="btn-primary gap-2" disabled={busy} onClick={() => { setStep(step + 1); window.scrollTo({ top: 0 }); }}>Next Section <ArrowRight size={16} weight="bold" /></button>
+            )}
+          </div>
         </div>
-        <p className="mt-4 text-center text-[13px]">{answered} of {questions.length} questions answered. Answers are saved on this device as you go.</p>
       </main>
     </div>
   );
@@ -253,9 +271,9 @@ export default function QuizClient({ quizId }: { quizId: string }) {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen">
+    <div className="page-wash min-h-screen">
       <Header />
-      <main className="mx-auto max-w-md px-4 py-10">{children}</main>
+      <main className="mx-auto max-w-lg px-4 py-10">{children}</main>
     </div>
   );
 }

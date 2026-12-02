@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Plus } from "@phosphor-icons/react/dist/ssr";
 
 export default function NewQuizForm() {
   const router = useRouter();
@@ -28,7 +29,7 @@ export default function NewQuizForm() {
   }
 
   return (
-    <form onSubmit={create} className="card mt-6 grid gap-4 p-5 sm:grid-cols-[1fr_9rem_auto] sm:items-end">
+    <form onSubmit={create} className="card mt-6 grid gap-4 p-5 sm:p-6 sm:grid-cols-[1fr_9rem_auto] sm:items-end">
       <div>
         <label className="label" htmlFor="qt">New exam title</label>
         <input id="qt" className="input" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="SS3 Mock Examination" />
@@ -37,7 +38,7 @@ export default function NewQuizForm() {
         <label className="label" htmlFor="qm">Time limit (minutes)</label>
         <input id="qm" type="number" min={1} className="input" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} />
       </div>
-      <button className="btn-primary" disabled={busy}>{busy ? "Creating" : "Create exam"}</button>
+      <button className="btn-primary gap-2" disabled={busy}><Plus size={16} weight="bold" />{busy ? "Creating" : "Create exam"}</button>
       {error && <p role="alert" className="text-sm text-danger sm:col-span-3">{error}</p>}
     </form>
   );

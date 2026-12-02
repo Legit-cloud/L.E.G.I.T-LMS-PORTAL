@@ -1,6 +1,7 @@
 "use client";
 import type { AdminQuestion, Section } from "@/lib/types";
 import QuestionCard from "./QuestionCard";
+import { ArrowUp, ArrowDown, Trash, Plus } from "@phosphor-icons/react/dist/ssr";
 
 type Props = {
   quizId: string;
@@ -19,13 +20,13 @@ type Props = {
 
 export default function SectionCard(p: Props) {
   return (
-    <section className="section-card p-5">
+    <section className="section-card p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-[13px] uppercase tracking-wide text-n700">Section {p.index + 1}</span>
         <div className="ml-auto flex gap-1 text-sm">
-          <button className="btn-ghost px-2 py-1" disabled={p.index === 0} onClick={() => p.onMoveSection(-1)}>Move up</button>
-          <button className="btn-ghost px-2 py-1" disabled={p.index === p.count - 1} onClick={() => p.onMoveSection(1)}>Move down</button>
-          <button className="btn-ghost px-2 py-1 text-danger" onClick={p.onDeleteSection}>Delete section</button>
+          <button className="btn-ghost gap-1 px-2 py-1" disabled={p.index === 0} onClick={() => p.onMoveSection(-1)}><ArrowUp size={14} weight="bold" /><span className="sr-only">Move section</span> Up</button>
+          <button className="btn-ghost gap-1 px-2 py-1" disabled={p.index === p.count - 1} onClick={() => p.onMoveSection(1)}><ArrowDown size={14} weight="bold" /><span className="sr-only">Move section</span> Down</button>
+          <button className="btn-ghost gap-1 px-2 py-1 text-danger" onClick={p.onDeleteSection}><Trash size={14} weight="bold" /> Delete</button>
         </div>
       </div>
       <input
@@ -51,7 +52,7 @@ export default function SectionCard(p: Props) {
         ))}
         {p.questions.length === 0 && <p className="text-sm">No questions in this section yet.</p>}
       </div>
-      <button className="btn-secondary mt-4" onClick={p.onAddQuestion}>Add question</button>
+      <button className="btn-secondary mt-4 gap-2" onClick={p.onAddQuestion}><Plus size={16} weight="bold" />Add question</button>
     </section>
   );
 }

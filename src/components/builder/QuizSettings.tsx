@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { Quiz } from "@/lib/types";
+import { Copy, Link, Check } from "@phosphor-icons/react/dist/ssr";
 
 export default function QuizSettings({ quiz, onChange, unsaved }: { quiz: Quiz; onChange: (q: Quiz) => void; unsaved: boolean }) {
   const [title, setTitle] = useState(quiz.title);
@@ -28,7 +29,7 @@ export default function QuizSettings({ quiz, onChange, unsaved }: { quiz: Quiz; 
   const link = typeof window !== "undefined" ? `${window.location.origin}/quiz/${quiz.id}` : `/quiz/${quiz.id}`;
 
   return (
-    <section className="card mt-5 p-5">
+    <section className="card mt-5 p-5 sm:p-6">
       <h3>Exam settings</h3>
       <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_9rem]">
         <div>
@@ -56,14 +57,14 @@ export default function QuizSettings({ quiz, onChange, unsaved }: { quiz: Quiz; 
         </button>
         <span className="text-sm">{msg}</span>
       </div>
-      <div className="mt-4 rounded-md bg-n100 p-3 text-sm">
+      <div className="mt-4 rounded-xl bg-tint-blue p-4 text-sm">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-medium text-n900">Student link {quiz.is_active ? "" : "(inactive, students cannot open it yet)"}</span>
+          <span className="inline-flex items-center gap-1.5 font-medium text-n900"><Link size={16} weight="bold" />Student link {quiz.is_active ? "" : "(inactive, students cannot open it yet)"}</span>
           <button
             className="text-primary hover:underline"
             onClick={() => { navigator.clipboard?.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
           >
-            {copied ? "Copied" : "Copy link"}
+            {copied ? <span className="inline-flex items-center gap-1"><Check size={14} weight="bold" />Copied</span> : <span className="inline-flex items-center gap-1"><Copy size={14} weight="bold" />Copy link</span>}
           </button>
         </div>
         <code className="mt-1 block break-all font-mono text-[13px]">{link}</code>

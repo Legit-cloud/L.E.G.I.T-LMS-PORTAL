@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import Papa from "papaparse";
 import type { Attempt } from "@/lib/types";
+import { DownloadSimple, Trash, Users, Trophy, ChartLineUp, CaretLeft } from "@phosphor-icons/react/dist/ssr";
 
 type SortKey = "reg_number" | "student_name" | "total_score" | "submitted_at";
 
@@ -67,8 +68,16 @@ export default function ResultsClient({ initial, sectionTitles, quizId }: { init
   return (
     <div className="mt-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm">{rows.length} submission{rows.length === 1 ? "" : "s"}. <a className="text-primary hover:underline" href={`/admin/results/${quizId}`}>Refresh</a></p>
-        <button className="btn-primary" onClick={exportCsv} disabled={!rows.length}>Export CSV</button>
+        <p className="text-sm"><a className="text-primary hover:underline" href={`/admin/results/${quizId}`}>Refresh</a></p>
+        <button className="btn-primary gap-2" onClick={exportCsv} disabled={!rows.length}><DownloadSimple size={16} weight="bold" />Export CSV</button>
+      </div>
+
+      <div className="mt-5 grid grid-cols-3 gap-3">
+        {[{ l: "Submissions", v: rows.length, I: Users, bg: "bg-tint-blue", fg: "text-primary" },
+          { l: "Average score", v: rows.length ? `${Math.round(rows.reduce((a, r) => a + (r.max_score ? r.total_score / r.max_score : 0), 0) / rows.length * 100)}%` : "-", I: ChartLineUp, bg: "bg-tint-amber", fg: "text-amber-600" },
+          { l: "Highest score", v: rows.length ? Math.max(...rows.map((r) => r.total_score)) : "-", I: Trophy, bg: "bg-tint-teal", fg: "text-teal" }].map(({ l, v, I, bg, fg }) => (
+          <div key={l} className="card flex items-center gap-3 p-4"><span className={`flex h-11 w-11 items-center justify-center rounded-xl ${bg} ${fg}`}><I size={24} weight="duotone" /></span><div><div className="text-xl font-bold leading-none text-n900">{v}</div><div className="mt-1 text-[12px]">{l}</div></div></div>
+        ))}
       </div>
 
       <div className="card mt-4 overflow-x-auto">
@@ -87,11 +96,11 @@ export default function ResultsClient({ initial, sectionTitles, quizId }: { init
               <tr key={r.id} className="border-t border-n300">
                 <td className="whitespace-nowrap px-3 py-2 font-mono text-[14px]">{r.reg_number}</td>
                 <td className="px-3 py-2">{r.student_name}</td>
-                <td className="px-3 py-2 font-bold text-teal">{r.total_score}</td>
+                <td className="px-3 py-2"><span className="chip bg-tint-teal text-teal">{r.total_score}</span></td>
                 <td className="px-3 py-2">{r.max_score}</td>
                 <td className="whitespace-nowrap px-3 py-2">{new Date(r.submitted_at).toLocaleString()}</td>
                 {cols.map((c) => { const s = scoreFor(r, c); return <td key={c} className="whitespace-nowrap px-3 py-2">{s ? `${s.score}/${s.max_score}` : "-"}</td>; })}
-                <td className="px-3 py-2 text-right"><button className="text-danger hover:underline" onClick={() => setToDelete(r)}>Delete</button></td>
+                <td className="px-3 py-2 text-right"><button className="inline-flex items-center gap-1 text-danger hover:underline" onClick={() => setToDelete(r)}><Trash size={14} weight="bold" />Delete</button></td>
               </tr>
             ))}
             {!rows.length && <tr><td className="px-3 py-6 text-center" colSpan={6 + cols.length}>No submissions yet.</td></tr>}

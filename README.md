@@ -34,7 +34,7 @@ lock live in `SECURITY DEFINER` functions; `UNIQUE(quiz_id, reg_number)` is the 
 Students must be on the approved roster (`students` table, seeded from `docs/approved_student_roster.md`).
 To add students, insert rows into `students`.
 
-## Design rules (from the PRD)
+## Design rules
 
-No icon libraries, no emojis in the UI (favicon only), no decorative SVG. Palette and type are defined in
-`tailwind.config.ts`. `docs/references/` holds the layout inspiration images.
+Icons come from Phosphor (`@phosphor-icons/react`). Lucide icons and sparkle icons are not used anywhere.
+Palette and type are defined in `tailwind.config.ts`. `docs/references/` holds the layout inspiration images.
