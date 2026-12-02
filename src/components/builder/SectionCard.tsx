@@ -37,7 +37,7 @@ export default function SectionCard(p: Props) {
       />
 
       <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-tint-blue px-4 py-3 text-sm">
-        <label htmlFor={`draw-${p.section.id}`} className="font-medium text-n900">Questions per student</label>
+        <label htmlFor={`draw-${p.section.id}`} className="font-medium text-n900">Fixed number from this section</label>
         <input
           id={`draw-${p.section.id}`}
           type="number"
@@ -50,8 +50,8 @@ export default function SectionCard(p: Props) {
         />
         <span className="text-[13px]">
           {p.section.draw_count
-            ? `Each student gets ${Math.min(p.section.draw_count, p.questions.length)} random questions from a pool of ${p.questions.length}.`
-            : `Every student gets all ${p.questions.length} questions in this section.`}
+            ? `Always ${Math.min(p.section.draw_count, p.questions.length)} random questions from this section, whatever the exam limit is.`
+            : `Optional. Empty means this section takes its share of the exam limit (or all ${p.questions.length} questions if there is no limit).`}
         </span>
       </div>
 

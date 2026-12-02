@@ -1,19 +1,34 @@
 "use client";
 import { useState } from "react";
 import type { Quiz } from "@/lib/types";
+import { allocate } from "@/lib/allocate";
 import { Copy, Link, Check } from "@phosphor-icons/react/dist/ssr";
 
-export default function QuizSettings({ quiz, onChange, unsaved }: { quiz: Quiz; onChange: (q: Quiz) => void; unsaved: boolean }) {
+type Props = { quiz: Quiz; onChange: (q: Quiz) => void; unsaved: boolean; sections: { title: string; pool: number; draw: number | null }[] };
+
+export default function QuizSettings({ quiz, onChange, unsaved, sections }: Props) {
   const [title, setTitle] = useState(quiz.title);
   const [description, setDescription] = useState(quiz.description);
   const [minutes, setMinutes] = useState(quiz.time_limit_minutes);
   const [shuffleQ, setShuffleQ] = useState(quiz.shuffle_questions);
   const [shuffleO, setShuffleO] = useState(quiz.shuffle_options);
   const [maxV, setMaxV] = useState(quiz.max_violations);
+  const [limitStr, setLimitStr] = useState(quiz.question_limit ? String(quiz.question_limit) : "");
   const [fullscreen, setFullscreen] = useState(quiz.require_fullscreen);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [copied, setCopied] = useState(false);
+
+  const limitValue = limitStr.trim() === "" ? null : Math.max(1, Math.floor(Number(limitStr)) || 1);
+  const total = sections.reduce((n, s) => n + s.pool, 0);
+  const quotas = allocate(limitValue, sections.map((s) => ({ pool: s.pool, draw: s.draw })));
+  const perStudent = quotas.reduce((a, b) => a + b, 0);
+  const fixedTotal = sections.reduce((n, s, i) => (s.draw != null ? n + quotas[i] : n), 0);
+  const limitSummary = total === 0 ? "Add questions first, then set a limit."
+    : limitValue !== null && fixedTotal > limitValue ? `Sections with their own fixed number already use ${fixedTotal} questions, which is more than your limit of ${limitValue}. Those fixed numbers win, and the other sections get none. Raise the limit or clear a fixed number.`
+    : limitValue === null ? `No limit: every student gets all ${total} questions.`
+    : perStudent >= total ? `Your limit (${limitValue}) is not lower than the ${total} questions you have, so every student gets all of them.`
+    : `Each student gets ${perStudent} of your ${total} questions: ${sections.map((s, i) => `${s.title || "Untitled"} ${quotas[i]}`).join(", ")}.${sections.some((s) => s.draw != null) ? " Sections with their own count keep it." : ""}${quotas.some((q, i) => q === 0 && sections[i].pool > 0) ? " Some sections get none because the limit is smaller than the number of sections." : ""}`;
 
   async function patch(body: Record<string, unknown>) {
     setBusy(true);
@@ -25,7 +40,7 @@ export default function QuizSettings({ quiz, onChange, unsaved }: { quiz: Quiz; 
     });
     const data = await res.json();
     setBusy(false);
-    if (!res.ok) return setMsg(data.error ?? "Update failed");
+    if (!res.ok) return setMsg(/question_limit/.test(data.error ?? "") ? "Run the database update in supabase/migrations/008_question_limit.sql first, then try again." : data.error ?? "Update failed");
     onChange(data as Quiz);
     setMsg("Saved.");
   }
@@ -60,6 +75,18 @@ export default function QuizSettings({ quiz, onChange, unsaved }: { quiz: Quiz; 
         </label>
       </div>
       <div className="mt-4 rounded-xl border border-n300 p-4">
+        <p className="text-sm font-medium text-n900">Question limit</p>
+        <p className="mt-1 text-[13px]">Upload as many questions as you like, then choose how many each student actually sees. Every student gets a different random selection.</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-[11rem_1fr] sm:items-start">
+          <div>
+            <label className="label" htmlFor="ql">Questions per student</label>
+            <input id="ql" type="number" min={1} max={2000} placeholder="All" className="input" value={limitStr} onChange={(e) => setLimitStr(e.target.value)} />
+          </div>
+          <p className="text-[13px] sm:pt-7" aria-live="polite">{limitSummary}</p>
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-n300 p-4">
         <p className="text-sm font-medium text-n900">Anti-cheating</p>
         <p className="mt-1 text-[13px]">Copy, paste, right-click, printing and developer-tool shortcuts are always blocked. Leaving the page counts as a warning.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-[11rem_1fr] sm:items-center">
@@ -75,7 +102,7 @@ export default function QuizSettings({ quiz, onChange, unsaved }: { quiz: Quiz; 
         </label>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button className="btn-secondary" disabled={busy} onClick={() => patch({ title, description, time_limit_minutes: minutes, shuffle_questions: shuffleQ, shuffle_options: shuffleO, max_violations: maxV, require_fullscreen: fullscreen })}>Save settings</button>
+        <button className="btn-secondary" disabled={busy} onClick={() => patch({ title, description, time_limit_minutes: minutes, shuffle_questions: shuffleQ, shuffle_options: shuffleO, max_violations: maxV, require_fullscreen: fullscreen, ...(limitValue !== (quiz.question_limit ?? null) ? { question_limit: limitValue } : {}) })}>Save settings</button>
         <button
           className={quiz.is_active ? "btn-danger" : "btn-primary"}
           disabled={busy || (!quiz.is_active && unsaved)}

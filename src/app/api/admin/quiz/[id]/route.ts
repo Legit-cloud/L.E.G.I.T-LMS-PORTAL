@@ -13,6 +13,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (typeof body.shuffle_questions === "boolean") update.shuffle_questions = body.shuffle_questions;
   if (typeof body.shuffle_options === "boolean") update.shuffle_options = body.shuffle_options;
   if (typeof body.require_fullscreen === "boolean") update.require_fullscreen = body.require_fullscreen;
+  if ("question_limit" in body && (body.question_limit === null || (Number.isInteger(body.question_limit) && body.question_limit >= 1 && body.question_limit <= 2000))) update.question_limit = body.question_limit;
   if (Number.isInteger(body.max_violations) && body.max_violations >= 0 && body.max_violations <= 50) update.max_violations = body.max_violations;
   if (Number.isFinite(Number(body.time_limit_minutes)) && Number(body.time_limit_minutes) > 0)
     update.time_limit_minutes = Math.floor(Number(body.time_limit_minutes));

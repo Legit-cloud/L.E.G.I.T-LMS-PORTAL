@@ -158,7 +158,7 @@ export default function BuilderClient({ quiz: initialQuiz, initialSections, init
         <Link href={`/admin/results/${quiz.id}`} className="btn-secondary gap-2"><ChartBar size={16} weight="bold" />View results</Link>
       </div>
 
-      <QuizSettings quiz={quiz} onChange={setQuiz} unsaved={dirty} />
+      <QuizSettings quiz={quiz} onChange={setQuiz} unsaved={dirty} sections={sections.map((s) => ({ title: s.title, pool: questions.filter((q) => q.section_id === s.id).length, draw: s.draw_count }))} />
 
       <div className="mt-6 space-y-5">
         {sections.map((s, si) => (

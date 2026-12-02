@@ -8,6 +8,7 @@ export type Quiz = {
   shuffle_options: boolean;
   max_violations: number;
   require_fullscreen: boolean;
+  question_limit?: number | null;
   created_at: string;
 };
 
