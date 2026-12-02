@@ -42,6 +42,16 @@ draw a random subset from a bigger pool (for example a pool of 100 with 60 drawn
 question order and answer options. Grading only counts the questions on that student's own paper, and the
 exam clock comes from the server, not the browser.
 
+## Exam integrity (anti-cheating)
+
+During an exam, copy, cut, paste, right-click, drag, text selection, printing and the developer-tool shortcuts
+are blocked, and the page prints blank. Leaving the page (switching tab or app, losing window focus, exiting
+fullscreen, or opening a docked developer panel) counts as a warning. Each exam has a warnings limit (default 5);
+reaching it submits the exam automatically with the answers so far. Warning counts are stored on the server
+(`exam_sessions`, migration 006), so a refresh does not reset them, and Results shows each student's warnings
+and why they were submitted. A faint watermark of the student's registration number covers the page.
+A browser cannot make cheating impossible (for example a second phone), so this deters and records rather than guarantees.
+
 ## Importing questions from a document
 
 In the exam builder choose **Import from document** and upload a Word (.docx), .txt or .md file, or paste the

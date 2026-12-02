@@ -4,7 +4,9 @@ import Papa from "papaparse";
 import type { Attempt } from "@/lib/types";
 import { DownloadSimple, Trash, Users, Trophy, ChartLineUp, CaretLeft } from "@phosphor-icons/react/dist/ssr";
 
-type SortKey = "reg_number" | "student_name" | "total_score" | "submitted_at";
+type SortKey = "reg_number" | "student_name" | "total_score" | "submitted_at" | "violations";
+const REASON: Record<string, string> = { manual: "Student", time: "Time ran out", violations: "Too many warnings" };
+const KIND: Record<string, string> = { copy: "copy", paste: "paste", cut: "cut", print: "print/screenshot", devtools_key: "dev-tools key", devtools_open: "dev tools open", tab_hidden: "tab switch", window_blur: "left window", fullscreen_exit: "left fullscreen", other: "other" };
 
 export default function ResultsClient({ initial, sectionTitles, quizId }: { initial: Attempt[]; sectionTitles: string[]; quizId: string }) {
   const [rows, setRows] = useState(initial);
@@ -34,6 +36,7 @@ export default function ResultsClient({ initial, sectionTitles, quizId }: { init
       const row: Record<string, string | number> = {
         "Reg Number": r.reg_number, "Full Name": r.student_name, "Total Score": r.total_score,
         "Max Score": r.max_score, "Submitted At": new Date(r.submitted_at).toISOString(),
+        "Warnings": r.violations, "Submitted By": REASON[r.submit_reason] ?? r.submit_reason,
       };
       cols.forEach((c, i) => { const s = scoreFor(r, c); row[`S${i + 1} ${c}`] = s ? `${s.score}/${s.max_score}` : ""; });
       return row;
@@ -86,7 +89,7 @@ export default function ResultsClient({ initial, sectionTitles, quizId }: { init
             <tr>
               {th("reg_number", "Reg Number")}{th("student_name", "Full Name")}{th("total_score", "Score")}
               <th className="px-3 py-2 text-left font-medium">Max</th>
-              {th("submitted_at", "Submitted At")}
+              {th("violations", "Warnings")}{th("submitted_at", "Submitted At")}
               {cols.map((c, i) => <th key={c} className="whitespace-nowrap px-3 py-2 text-left font-medium" title={c}>S{i + 1}</th>)}
               <th className="px-3 py-2" />
             </tr>
@@ -98,12 +101,20 @@ export default function ResultsClient({ initial, sectionTitles, quizId }: { init
                 <td className="px-3 py-2">{r.student_name}</td>
                 <td className="px-3 py-2"><span className="chip bg-tint-teal text-teal">{r.total_score}</span></td>
                 <td className="px-3 py-2">{r.max_score}</td>
-                <td className="whitespace-nowrap px-3 py-2">{new Date(r.submitted_at).toLocaleString()}</td>
+                <td className="px-3 py-2">
+                  {r.violations > 0 ? (
+                    <span className={`chip ${r.submit_reason === "violations" ? "bg-tint-rose text-danger" : "bg-tint-amber text-amber-700"}`}
+                      title={(r.violation_log ?? []).map((v) => `${new Date(v.at).toLocaleTimeString()}: ${KIND[v.kind] ?? v.kind}`).join("\n")}>
+                      {r.violations}{r.submit_reason === "violations" ? " (auto-submitted)" : ""}
+                    </span>
+                  ) : <span className="text-slate-400">0</span>}
+                </td>
+                <td className="whitespace-nowrap px-3 py-2">{new Date(r.submitted_at).toLocaleString()}{r.submit_reason === "time" ? <span className="ml-1 text-[12px] text-slate-500">(time up)</span> : null}</td>
                 {cols.map((c) => { const s = scoreFor(r, c); return <td key={c} className="whitespace-nowrap px-3 py-2">{s ? `${s.score}/${s.max_score}` : "-"}</td>; })}
                 <td className="px-3 py-2 text-right"><button className="inline-flex items-center gap-1 text-danger hover:underline" onClick={() => setToDelete(r)}><Trash size={14} weight="bold" />Delete</button></td>
               </tr>
             ))}
-            {!rows.length && <tr><td className="px-3 py-6 text-center" colSpan={6 + cols.length}>No submissions yet.</td></tr>}
+            {!rows.length && <tr><td className="px-3 py-6 text-center" colSpan={7 + cols.length}>No submissions yet.</td></tr>}
           </tbody>
         </table>
       </div>

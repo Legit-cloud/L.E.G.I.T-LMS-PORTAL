@@ -12,7 +12,7 @@ export default async function ResultsPage({ params }: { params: { quizId: string
   const { data: quiz } = await supabase.from("quizzes").select("*").eq("id", params.quizId).maybeSingle();
   if (!quiz) notFound();
   const [{ data: attempts }, { data: sections }] = await Promise.all([
-    supabase.from("attempts").select("id,quiz_id,student_name,reg_number,total_score,max_score,section_scores,submitted_at")
+    supabase.from("attempts").select("id,quiz_id,student_name,reg_number,total_score,max_score,section_scores,submitted_at,violations,violation_log,submit_reason")
       .eq("quiz_id", params.quizId).order("submitted_at", { ascending: false }),
     supabase.from("sections").select("id,title").eq("quiz_id", params.quizId).order("order_index"),
   ]);

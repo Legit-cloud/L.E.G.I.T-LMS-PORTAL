@@ -6,10 +6,13 @@ import type { AttemptResult, Quiz, StudentPaper, StudentQuestion } from "@/lib/t
 import Header from "./Header";
 import CountdownTimer from "./CountdownTimer";
 import { clearDraft, loadDraft, saveDraft, saveResult } from "./storage";
-import { ArrowLeft, ArrowRight, Check, CheckCircle, Warning, Lock, Timer } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeft, ArrowRight, Check, CheckCircle, Warning, Lock, Timer, ShieldWarning, Prohibit } from "@phosphor-icons/react/dist/ssr";
+import { KIND_LABEL, useExamGuard, type ViolationKind } from "./useExamGuard";
+import WarningBar from "./WarningBar";
 
 type Phase = "loading" | "unavailable" | "gate" | "starting" | "running" | "submitting";
-type QuizMeta = Pick<Quiz, "id" | "title" | "description" | "time_limit_minutes">;
+type QuizMeta = Pick<Quiz, "id" | "title" | "description" | "time_limit_minutes" | "max_violations" | "require_fullscreen">;
+type Submit = "manual" | "time" | "violations";
 
 export default function QuizClient({ quizId }: { quizId: string }) {
   const router = useRouter();
@@ -25,6 +28,17 @@ export default function QuizClient({ quizId }: { quizId: string }) {
   const [step, setStep] = useState(0);
   const [deadline, setDeadline] = useState(0);
   const [submitError, setSubmitError] = useState("");
+  const [violations, setViolations] = useState(0);
+  const [maxViolations, setMaxViolations] = useState(5);
+  const [needFs, setNeedFs] = useState(false);
+  const [isFs, setIsFs] = useState(false);
+  const [agree, setAgree] = useState(false);
+  const [alertKind, setAlertKind] = useState<string | null>(null);
+  const [toast, setToast] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [autoSubmit, setAutoSubmit] = useState(false);
+  const violationsRef = useRef(0);
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>();
   const identity = useRef({ name: "", reg: "" });
   const answersRef = useRef(answers);
   answersRef.current = answers;
@@ -33,7 +47,7 @@ export default function QuizClient({ quizId }: { quizId: string }) {
   useEffect(() => {
     (async () => {
       const { data } = await supabase
-        .from("quizzes").select("id,title,description,time_limit_minutes")
+        .from("quizzes").select("id,title,description,time_limit_minutes,max_violations,require_fullscreen")
         .eq("id", quizId).eq("is_active", true).maybeSingle();
       if (!data) return setPhase("unavailable");
       setQuiz(data as QuizMeta);
@@ -53,6 +67,10 @@ export default function QuizClient({ quizId }: { quizId: string }) {
     e.preventDefault();
     setGateError("");
     setPhase("starting");
+    // Fullscreen must be requested straight from the click, before any waiting.
+    const wantFs = !!quiz?.require_fullscreen && !!document.fullscreenEnabled;
+    if (wantFs) document.documentElement.requestFullscreen?.().catch(() => {});
+    const leaveFs = () => { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); };
     const regNorm = reg.trim().toUpperCase();
     try {
       // One call: checks the roster, blocks repeat attempts, and returns THIS student's own paper
@@ -61,10 +79,12 @@ export default function QuizClient({ quizId }: { quizId: string }) {
       if (error) {
         if (/not on the approved roster/i.test(error.message)) {
           setGateError("This registration number is not on the approved list. Check it and try again.");
+          leaveFs();
           return setPhase("gate");
         }
         if (/not active|no questions/i.test(error.message)) {
           setGateError(error.message.replace(/^.*?:\s*/, ""));
+          leaveFs();
           return setPhase("gate");
         }
         throw error;
@@ -72,6 +92,7 @@ export default function QuizClient({ quizId }: { quizId: string }) {
       identity.current = { name: name.trim(), reg: regNorm };
       const paper = data as StudentPaper;
       if (paper.already_submitted) {
+        leaveFs();
         // Already submitted: show the previous scorecard, no re-entry.
         const { data: prior, error: pErr } = await supabase.rpc("get_attempt_result", { p_quiz_id: quizId, p_reg_number: regNorm });
         if (pErr) throw pErr;
@@ -84,10 +105,17 @@ export default function QuizClient({ quizId }: { quizId: string }) {
       // The clock comes from the server, so clearing browser storage cannot reset it.
       setDeadline(Date.now() + paper.seconds_left * 1000);
       setStep(0);
+      violationsRef.current = paper.violations ?? 0;
+      setViolations(paper.violations ?? 0);
+      setMaxViolations(paper.max_violations ?? 0);
+      setNeedFs(wantFs && paper.require_fullscreen);
+      // Came back after already using up every warning: submit straight away.
+      if (paper.max_violations > 0 && paper.violations >= paper.max_violations) setAutoSubmit(true);
       setPhase("running");
     } catch (err) {
       console.error("start failed", err);
       setGateError("Could not start the exam. Check your connection and try again.");
+      leaveFs();
       setPhase("gate");
     }
   }
@@ -100,7 +128,7 @@ export default function QuizClient({ quizId }: { quizId: string }) {
     });
   }
 
-  const submit = useCallback(async () => {
+  const submit = useCallback(async (reason: Submit = "manual") => {
     if (submitting.current) return;
     submitting.current = true;
     setSubmitError("");
@@ -111,6 +139,7 @@ export default function QuizClient({ quizId }: { quizId: string }) {
         p_student_name: identity.current.name,
         p_reg_number: identity.current.reg,
         p_answers: answersRef.current,
+        p_reason: reason,
       });
       if (error) {
         // Duplicate (e.g. retry after a lost response): show the stored scorecard instead.
@@ -128,6 +157,57 @@ export default function QuizClient({ quizId }: { quizId: string }) {
       setPhase("running");
     }
   }, [finish, quizId, supabase]);
+
+  // ---- exam integrity
+  const showToast = useCallback((t: string) => {
+    setToast(t);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 2500);
+  }, []);
+
+  const onViolation = useCallback(async (kind: ViolationKind) => {
+    if (submitting.current) return;
+    violationsRef.current += 1; // count immediately; the server confirms below
+    setViolations(violationsRef.current);
+    setAlertKind(kind);
+    const limitReached = (n: number, max: number) => max > 0 && n >= max;
+    if (limitReached(violationsRef.current, maxViolations)) setAutoSubmit(true);
+    try {
+      const { data } = await supabase.rpc("report_violation", { p_quiz_id: quizId, p_reg_number: identity.current.reg, p_kind: kind });
+      const r = data as { count: number; max: number; locked: boolean } | null;
+      if (r && !r.hasOwnProperty("submitted")) {
+        violationsRef.current = r.count;
+        setViolations(r.count);
+        if (r.locked) setAutoSubmit(true);
+      }
+    } catch (err) { console.error("could not report violation", err); }
+  }, [maxViolations, quizId, supabase]);
+
+  useExamGuard({ enabled: phase === "running", requireFullscreen: needFs, onViolation, onNotice: showToast });
+
+  useEffect(() => {
+    if (autoSubmit && phase === "running") submit("violations");
+  }, [autoSubmit, phase, submit]);
+
+  useEffect(() => {
+    const onFs = () => setIsFs(!!document.fullscreenElement);
+    onFs();
+    document.addEventListener("fullscreenchange", onFs);
+    return () => document.removeEventListener("fullscreenchange", onFs);
+  }, []);
+
+  // Refreshing or closing mid-exam asks for confirmation (answers are kept, but the clock keeps running).
+  useEffect(() => {
+    if (phase !== "running") return;
+    const h = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", h);
+    return () => window.removeEventListener("beforeunload", h);
+  }, [phase]);
+
+  function returnToExam() {
+    if (needFs && document.fullscreenEnabled && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    setAlertKind(null);
+  }
 
   if (phase === "loading") return <Shell><p>Loading</p></Shell>;
   if (phase === "unavailable")
@@ -160,6 +240,20 @@ export default function QuizClient({ quizId }: { quizId: string }) {
             <input id="reg" className="input font-mono uppercase" required placeholder="LEGIT-S3-000" value={reg} onChange={(e) => setReg(e.target.value)} autoCapitalize="characters" autoComplete="off" />
             <p className="mt-1.5 text-[12px]">Format: <span className="font-mono">LEGIT</span>, your class (<span className="font-mono">S3</span>), then 3 digits. Example: <span className="font-mono">LEGIT-S3-000</span></p>
           </div>
+          <div className="mt-5 rounded-xl bg-tint-amber p-4 text-sm">
+            <p className="flex items-center gap-2 font-semibold text-n900"><Prohibit size={18} weight="bold" />Exam rules</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              <li>Copying, pasting, right-click, printing and developer tools are disabled.</li>
+              <li>Do not leave this page, switch tabs or apps{quiz!.require_fullscreen ? ", or exit fullscreen" : ""}.</li>
+              {quiz!.max_violations > 0
+                ? <li>You get <b className="text-n900">{quiz!.max_violations} warnings</b>. After that your exam is submitted automatically.</li>
+                : <li>Every attempt is recorded for your instructor.</li>}
+            </ul>
+            <label className="mt-3 flex cursor-pointer items-start gap-2.5 font-medium text-n900">
+              <input type="checkbox" required className="mt-0.5 h-4 w-4 accent-primary" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+              I have read and agree to follow these rules.
+            </label>
+          </div>
           {gateError && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-tint-rose px-3.5 py-2.5 text-sm text-danger"><Warning size={18} weight="fill" className="mt-0.5 shrink-0" />{gateError}</p>}
           <button className="btn-primary mt-6 w-full py-3" disabled={phase === "starting"}>{phase === "starting" ? "Checking" : "Start Exam"}</button>
         </form>
@@ -183,20 +277,28 @@ export default function QuizClient({ quizId }: { quizId: string }) {
   const go = (i: number) => { setStep(Math.max(0, Math.min(flat.length - 1, i))); window.scrollTo({ top: 0 }); };
   const selected = answers[cur.id];
 
-  function confirmSubmit() {
-    const msg = unanswered > 0 ? `You have ${unanswered} unanswered question${unanswered === 1 ? "" : "s"}. Submit anyway?` : "Submit your exam now? You cannot change your answers afterwards.";
-    if (confirm(msg)) submit();
-  }
+  const confirmSubmit = () => setConfirming(true);
 
   return (
-    <div className="page-wash min-h-screen">
-      <Header progress={(step / flat.length) * 100} right={<CountdownTimer deadline={deadline} onExpire={submit} />} />
+    <div className="exam-guard page-wash min-h-screen select-none">
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute -inset-1/2 flex -rotate-12 flex-wrap content-start gap-x-16 gap-y-14 text-[13px] font-semibold uppercase tracking-widest text-n900/[0.05]">
+          {Array.from({ length: 160 }, (_, i) => <span key={i}>{identity.current.reg}</span>)}
+        </div>
+      </div>
+      <Header progress={(step / flat.length) * 100} right={<CountdownTimer deadline={deadline} onExpire={() => submit("time")} />} />
       <main className="mx-auto max-w-4xl px-4 py-6 pb-28">
         <div className="card p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3">
             <p className="eyebrow">Section {sectionIdx + 1} of {sections.length}: {sec.title}</p>
             <p className="shrink-0 text-[13px]">{answered} of {flat.length} answered</p>
           </div>
+          {maxViolations > 0 && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-n50 px-3 py-2">
+              <span className="text-[12px] font-medium uppercase tracking-[0.12em] text-n700">Warnings</span>
+              <WarningBar count={violations} max={maxViolations} />
+            </div>
+          )}
           <div className="mt-3 flex gap-1.5" aria-hidden="true">
             {sections.map((sc, i) => (
               <button key={sc.id} tabIndex={-1} onClick={() => { const f = flat.find((q) => q.section_id === sc.id); if (f) go(flat.indexOf(f)); }}
@@ -267,6 +369,61 @@ export default function QuizClient({ quizId }: { quizId: string }) {
           </div>
         </div>
       </main>
+
+      {toast && <div role="status" className="fixed left-1/2 top-20 z-40 -translate-x-1/2 rounded-xl bg-n900 px-4 py-2.5 text-sm font-medium text-white shadow-lift">{toast}</div>}
+
+      {/* Fullscreen is required but the student is not in it (denied, or never granted) */}
+      {needFs && !isFs && !alertKind && !busy && !confirming && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-n900/80 p-5" role="alertdialog" aria-modal="true">
+          <div className="card w-full max-w-md p-7 text-center">
+            <h2>Fullscreen required</h2>
+            <p className="mt-2 text-sm">This exam must be taken in fullscreen. Your timer is still running.</p>
+            <button className="btn-primary mt-5 w-full py-3" onClick={returnToExam}>Return to fullscreen</button>
+          </div>
+        </div>
+      )}
+
+      {alertKind && !busy && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-n900/80 p-5" role="alertdialog" aria-modal="true" aria-labelledby="warn-title">
+          <div className="card w-full max-w-md p-7">
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-tint-rose text-danger"><ShieldWarning size={28} weight="fill" /></span>
+            <h2 id="warn-title" className="mt-4">{maxViolations > 0 ? `Warning ${Math.min(violations, maxViolations)} of ${maxViolations}` : "Warning"}</h2>
+            <p className="mt-2 text-n900">You {KIND_LABEL[alertKind] ?? KIND_LABEL.other}.</p>
+            <p className="mt-1 text-sm">
+              {maxViolations > 0
+                ? `Stay on this page. After ${maxViolations} warnings your exam is submitted automatically with the answers you have so far. This is recorded for your instructor.`
+                : "Stay on this page. This is recorded for your instructor."}
+            </p>
+            {maxViolations > 0 && <div className="mt-4"><WarningBar count={violations} max={maxViolations} /></div>}
+            <button className="btn-primary mt-6 w-full py-3" onClick={returnToExam}>Return to exam</button>
+          </div>
+        </div>
+      )}
+
+      {confirming && !busy && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-n900/60 p-5" role="dialog" aria-modal="true">
+          <div className="card w-full max-w-md p-7">
+            <h2>Submit your exam?</h2>
+            <p className="mt-2 text-sm">
+              {unanswered > 0 ? <>You have <b className="text-danger">{unanswered}</b> unanswered question{unanswered === 1 ? "" : "s"}. </> : null}
+              You cannot change your answers after submitting.
+            </p>
+            <div className="mt-6 flex justify-end gap-2">
+              <button className="btn-secondary" onClick={() => setConfirming(false)}>Keep working</button>
+              <button className="btn-primary" onClick={() => { setConfirming(false); submit("manual"); }}>Submit now</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {busy && autoSubmit && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-n900/80 p-5" role="alert">
+          <div className="card w-full max-w-md p-7 text-center">
+            <h2>Exam submitted automatically</h2>
+            <p className="mt-2 text-sm">You reached the maximum number of warnings. Your answers are being sent.</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

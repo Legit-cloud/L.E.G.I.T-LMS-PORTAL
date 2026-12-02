@@ -27,3 +27,8 @@
   .chip { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
   .page-wash { background: linear-gradient(180deg, #E8F0FF 0%, #F8FAFC 360px); }
 }
+
+@media print {
+  .exam-guard { display: none !important; }
+}
+.exam-guard img { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }

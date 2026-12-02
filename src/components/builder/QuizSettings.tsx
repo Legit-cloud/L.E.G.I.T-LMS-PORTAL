@@ -9,6 +9,8 @@ export default function QuizSettings({ quiz, onChange, unsaved }: { quiz: Quiz; 
   const [minutes, setMinutes] = useState(quiz.time_limit_minutes);
   const [shuffleQ, setShuffleQ] = useState(quiz.shuffle_questions);
   const [shuffleO, setShuffleO] = useState(quiz.shuffle_options);
+  const [maxV, setMaxV] = useState(quiz.max_violations);
+  const [fullscreen, setFullscreen] = useState(quiz.require_fullscreen);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [copied, setCopied] = useState(false);
@@ -57,8 +59,23 @@ export default function QuizSettings({ quiz, onChange, unsaved }: { quiz: Quiz; 
           <span><span className="block font-medium text-n900">Shuffle answer options</span>Option A for one student is not option A for the next.</span>
         </label>
       </div>
+      <div className="mt-4 rounded-xl border border-n300 p-4">
+        <p className="text-sm font-medium text-n900">Anti-cheating</p>
+        <p className="mt-1 text-[13px]">Copy, paste, right-click, printing and developer-tool shortcuts are always blocked. Leaving the page counts as a warning.</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-[11rem_1fr] sm:items-center">
+          <div>
+            <label className="label" htmlFor="mv">Warnings before auto-submit</label>
+            <input id="mv" type="number" min={0} max={50} className="input" value={maxV} onChange={(e) => setMaxV(Math.max(0, Number(e.target.value) || 0))} />
+          </div>
+          <p className="text-[13px]">{maxV > 0 ? `After ${maxV} warnings the student's exam is submitted automatically with the answers so far.` : "0 means no automatic submission. Violations are still recorded for you."}</p>
+        </div>
+        <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={fullscreen} onChange={(e) => setFullscreen(e.target.checked)} />
+          <span><span className="block font-medium text-n900">Require fullscreen</span>Leaving fullscreen counts as a warning (not available on iPhones, where it is skipped).</span>
+        </label>
+      </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button className="btn-secondary" disabled={busy} onClick={() => patch({ title, description, time_limit_minutes: minutes, shuffle_questions: shuffleQ, shuffle_options: shuffleO })}>Save settings</button>
+        <button className="btn-secondary" disabled={busy} onClick={() => patch({ title, description, time_limit_minutes: minutes, shuffle_questions: shuffleQ, shuffle_options: shuffleO, max_violations: maxV, require_fullscreen: fullscreen })}>Save settings</button>
         <button
           className={quiz.is_active ? "btn-danger" : "btn-primary"}
           disabled={busy || (!quiz.is_active && unsaved)}

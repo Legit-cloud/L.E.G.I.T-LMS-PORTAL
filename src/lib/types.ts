@@ -6,6 +6,8 @@ export type Quiz = {
   is_active: boolean;
   shuffle_questions: boolean;
   shuffle_options: boolean;
+  max_violations: number;
+  require_fullscreen: boolean;
   created_at: string;
 };
 
@@ -36,6 +38,9 @@ export type StudentQuestion = {
 export type StudentPaper = {
   already_submitted?: boolean;
   seconds_left: number;
+  violations: number;
+  max_violations: number;
+  require_fullscreen: boolean;
   sections: { id: string; title: string; questions: StudentQuestion[] }[];
 };
 
@@ -72,4 +77,7 @@ export type Attempt = {
   max_score: number;
   section_scores: SectionScore[];
   submitted_at: string;
+  violations: number;
+  violation_log: { kind: string; at: string }[];
+  submit_reason: "manual" | "time" | "violations";
 };
