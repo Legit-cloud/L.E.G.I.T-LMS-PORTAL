@@ -1,9 +1,11 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { FileText } from "@phosphor-icons/react/dist/ssr";
 import { createClient } from "@/lib/supabase/client";
 import type { AdminQuestion, Quiz, Section } from "@/lib/types";
 import SectionCard from "./SectionCard";
+import ImportModal from "./ImportModal";
 import QuizSettings from "./QuizSettings";
 import { CaretLeft, ChartBar, Plus, FloppyDisk } from "@phosphor-icons/react/dist/ssr";
 
@@ -25,6 +27,7 @@ export default function BuilderClient({ quiz: initialQuiz, initialSections, init
   const [status, setStatus] = useState<{ kind: "idle" | "ok" | "error"; msg: string }>({ kind: "idle", msg: "" });
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   const totalMarks = useMemo(() => questions.reduce((n, q) => n + q.marks, 0), [questions]);
 
@@ -45,6 +48,24 @@ export default function BuilderClient({ quiz: initialQuiz, initialSections, init
       },
     ]);
     touch();
+  }
+
+  function importParsed(parsed: { title: string; questions: { text: string; options: string[]; correct: number | null; marks: number }[] }[]) {
+    const newSections: Section[] = [];
+    const newQuestions: AdminQuestion[] = [];
+    parsed.forEach((ps, i) => {
+      const sid = crypto.randomUUID();
+      newSections.push({ id: sid, quiz_id: quiz.id, title: ps.title, order_index: sections.length + i, draw_count: null });
+      ps.questions.forEach((q, qi) => newQuestions.push({
+        id: crypto.randomUUID(), section_id: sid, text: q.text, image_url: null, options: q.options,
+        correct_option: q.correct ?? 0, marks: q.marks, order_index: qi,
+      }));
+    });
+    setSections((all) => [...all, ...newSections]);
+    setQuestions((all) => [...all, ...newQuestions]);
+    setImporting(false);
+    setDirty(true);
+    setStatus({ kind: "ok", msg: `Imported ${newQuestions.length} questions in ${newSections.length} section${newSections.length === 1 ? "" : "s"}. Review them, then press Save changes.` });
   }
 
   function validate(): string | null {
@@ -162,7 +183,11 @@ export default function BuilderClient({ quiz: initialQuiz, initialSections, init
         ))}
       </div>
 
-      <button className="btn-secondary mt-5 w-full gap-2 border-dashed py-3" onClick={addSection}><Plus size={16} weight="bold" />Add section</button>
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        <button className="btn-secondary gap-2 border-dashed py-3" onClick={addSection}><Plus size={16} weight="bold" />Add section</button>
+        <button className="btn-secondary gap-2 border-dashed py-3" onClick={() => setImporting(true)}><FileText size={16} weight="bold" />Import from document</button>
+      </div>
+      {importing && <ImportModal defaultTitle="Imported questions" onImport={importParsed} onClose={() => setImporting(false)} />}
 
       <div className="fixed inset-x-0 bottom-0 z-10 border-t border-n300/60 bg-white/90 px-5 py-3 backdrop-blur md:left-60">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">

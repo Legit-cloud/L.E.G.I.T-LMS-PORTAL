@@ -42,6 +42,18 @@ draw a random subset from a bigger pool (for example a pool of 100 with 60 drawn
 question order and answer options. Grading only counts the questions on that student's own paper, and the
 exam clock comes from the server, not the browser.
 
+## Importing questions from a document
+
+In the exam builder choose **Import from document** and upload a Word (.docx), .txt or .md file, or paste the
+text. Number the questions, label the options A to D, and mark the right one with `Answer: B`, a star or tick,
+bold text, or an `Answers` list at the end. Start a new section with `Section 2: English`. The importer shows
+what it found and lets you fix anything before adding it. PDF is not supported yet.
+
+## Managing students
+
+Admin, then Students: add, edit (name, class, registration number), delete, or bulk-add from pasted lines or a
+CSV. Missing registration numbers are generated in the `LEGIT-S3-000` format. Changes save to the `students` table.
+
 ## Design rules
 
 Icons come from Phosphor (`@phosphor-icons/react`). Lucide icons and sparkle icons are not used anywhere.
