@@ -31,7 +31,7 @@ export default function BuilderClient({ quiz: initialQuiz, initialSections, init
   const touch = () => { setDirty(true); setStatus({ kind: "idle", msg: "" }); };
 
   function addSection() {
-    setSections((s) => [...s, { id: crypto.randomUUID(), quiz_id: quiz.id, title: `Section ${s.length + 1}`, order_index: s.length }]);
+    setSections((s) => [...s, { id: crypto.randomUUID(), quiz_id: quiz.id, title: `Section ${s.length + 1}`, order_index: s.length, draw_count: null }]);
     touch();
   }
 
@@ -51,6 +51,7 @@ export default function BuilderClient({ quiz: initialQuiz, initialSections, init
     for (const s of sections) {
       if (!s.title.trim()) return "Every section needs a title.";
       const qs = questions.filter((q) => q.section_id === s.id);
+      if (s.draw_count && s.draw_count > qs.length) return `${s.title}: questions per student (${s.draw_count}) is more than the ${qs.length} questions in the pool.`;
       for (let i = 0; i < qs.length; i++) {
         const q = qs[i];
         const label = `${s.title}, question ${i + 1}`;
@@ -70,7 +71,7 @@ export default function BuilderClient({ quiz: initialQuiz, initialSections, init
     setBusy(true);
     try {
       const supabase = createClient();
-      const secRows = sections.map((s, i) => ({ id: s.id, quiz_id: quiz.id, title: s.title.trim(), order_index: i }));
+      const secRows = sections.map((s, i) => ({ id: s.id, quiz_id: quiz.id, title: s.title.trim(), order_index: i, draw_count: s.draw_count && s.draw_count > 0 ? s.draw_count : null }));
       const removedS = saved.s.filter((id) => !sections.some((s) => s.id === id));
       if (removedS.length) {
         const { error } = await supabase.from("sections").delete().in("id", removedS);

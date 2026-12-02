@@ -36,6 +36,25 @@ export default function SectionCard(p: Props) {
         onChange={(e) => p.onSection({ title: e.target.value })}
       />
 
+      <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-tint-blue px-4 py-3 text-sm">
+        <label htmlFor={`draw-${p.section.id}`} className="font-medium text-n900">Questions per student</label>
+        <input
+          id={`draw-${p.section.id}`}
+          type="number"
+          min={1}
+          max={Math.max(1, p.questions.length)}
+          placeholder="All"
+          className="input w-24 py-1.5"
+          value={p.section.draw_count ?? ""}
+          onChange={(e) => p.onSection({ draw_count: e.target.value === "" ? null : Math.max(1, Number(e.target.value)) })}
+        />
+        <span className="text-[13px]">
+          {p.section.draw_count
+            ? `Each student gets ${Math.min(p.section.draw_count, p.questions.length)} random questions from a pool of ${p.questions.length}.`
+            : `Every student gets all ${p.questions.length} questions in this section.`}
+        </span>
+      </div>
+
       <div className="mt-4 space-y-4">
         {p.questions.map((q, i) => (
           <QuestionCard

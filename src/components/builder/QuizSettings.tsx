@@ -7,6 +7,8 @@ export default function QuizSettings({ quiz, onChange, unsaved }: { quiz: Quiz; 
   const [title, setTitle] = useState(quiz.title);
   const [description, setDescription] = useState(quiz.description);
   const [minutes, setMinutes] = useState(quiz.time_limit_minutes);
+  const [shuffleQ, setShuffleQ] = useState(quiz.shuffle_questions);
+  const [shuffleO, setShuffleO] = useState(quiz.shuffle_options);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [copied, setCopied] = useState(false);
@@ -45,8 +47,18 @@ export default function QuizSettings({ quiz, onChange, unsaved }: { quiz: Quiz; 
           <textarea id="sd" rows={2} className="input" value={description} onChange={(e) => setDescription(e.target.value)} />
         </div>
       </div>
+      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-n300 p-3 text-sm">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={shuffleQ} onChange={(e) => setShuffleQ(e.target.checked)} />
+          <span><span className="block font-medium text-n900">Shuffle question order</span>Every student sees the questions in a different order.</span>
+        </label>
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-n300 p-3 text-sm">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={shuffleO} onChange={(e) => setShuffleO(e.target.checked)} />
+          <span><span className="block font-medium text-n900">Shuffle answer options</span>Option A for one student is not option A for the next.</span>
+        </label>
+      </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button className="btn-secondary" disabled={busy} onClick={() => patch({ title, description, time_limit_minutes: minutes })}>Save settings</button>
+        <button className="btn-secondary" disabled={busy} onClick={() => patch({ title, description, time_limit_minutes: minutes, shuffle_questions: shuffleQ, shuffle_options: shuffleO })}>Save settings</button>
         <button
           className={quiz.is_active ? "btn-danger" : "btn-primary"}
           disabled={busy || (!quiz.is_active && unsaved)}

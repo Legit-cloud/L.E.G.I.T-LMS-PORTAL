@@ -9,7 +9,7 @@ designed for free-tier hosting (Vercel Hobby + Supabase free). Full spec: [`docs
 ## Setup
 
 1. Create a Supabase project. In the SQL editor run, in order:
-   `supabase/migrations/001_initial_schema.sql`, `002_grading_rpc.sql`, `003_seed_students.sql`.
+   `supabase/migrations/001` to `005` (schema, grading, roster seed, grants, shuffle and question pool).
 2. Auth: create the admin user (Authentication > Users) and **disable public sign-ups**, because any
    authenticated user is treated as an admin by the RLS policies.
 3. Copy `.env.example` to `.env.local` and fill in the three keys. `SUPABASE_SERVICE_ROLE_KEY` is server-only.
@@ -33,6 +33,14 @@ lock live in `SECURITY DEFINER` functions; `UNIQUE(quiz_id, reg_number)` is the 
 
 Students must be on the approved roster (`students` table, seeded from `docs/approved_student_roster.md`).
 To add students, insert rows into `students`.
+
+## Anti-cheating: question pools and shuffling
+
+Each student gets their own paper, generated on the server when they start (`start_exam`) and stored in
+`exam_sessions`, so a refresh returns the same paper. Per section you can set "Questions per student" to
+draw a random subset from a bigger pool (for example a pool of 100 with 60 drawn). Per exam you can shuffle
+question order and answer options. Grading only counts the questions on that student's own paper, and the
+exam clock comes from the server, not the browser.
 
 ## Design rules
 

@@ -8,6 +8,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (typeof body.is_active === "boolean") update.is_active = body.is_active;
   if (typeof body.title === "string" && body.title.trim()) update.title = body.title.trim();
   if (typeof body.description === "string") update.description = body.description;
+  if (typeof body.shuffle_questions === "boolean") update.shuffle_questions = body.shuffle_questions;
+  if (typeof body.shuffle_options === "boolean") update.shuffle_options = body.shuffle_options;
   if (Number.isFinite(Number(body.time_limit_minutes)) && Number(body.time_limit_minutes) > 0)
     update.time_limit_minutes = Math.floor(Number(body.time_limit_minutes));
   if (!Object.keys(update).length) return NextResponse.json({ error: "Nothing to update" }, { status: 400 });

@@ -2,10 +2,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import type { AttemptResult, Quiz, Section, StudentQuestion } from "@/lib/types";
+import type { AttemptResult, Quiz, StudentPaper, StudentQuestion } from "@/lib/types";
 import Header from "./Header";
 import CountdownTimer from "./CountdownTimer";
-import { clearDeadline, clearDraft, getDeadline, loadDraft, saveDraft, saveResult } from "./storage";
+import { clearDraft, loadDraft, saveDraft, saveResult } from "./storage";
 import { ArrowLeft, ArrowRight, Check, CheckCircle, Warning, Lock, Timer } from "@phosphor-icons/react/dist/ssr";
 
 type Phase = "loading" | "unavailable" | "gate" | "starting" | "running" | "submitting";
@@ -19,7 +19,7 @@ export default function QuizClient({ quizId }: { quizId: string }) {
   const [name, setName] = useState("");
   const [reg, setReg] = useState("");
   const [gateError, setGateError] = useState("");
-  const [sections, setSections] = useState<Section[]>([]);
+  const [sections, setSections] = useState<{ id: string; title: string }[]>([]);
   const [questions, setQuestions] = useState<StudentQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [step, setStep] = useState(0);
@@ -45,7 +45,6 @@ export default function QuizClient({ quizId }: { quizId: string }) {
 
   const finish = useCallback((result: AttemptResult) => {
     clearDraft(quizId);
-    clearDeadline(quizId, identity.current.reg);
     saveResult(quizId, result);
     router.push(`/quiz/${quizId}/result`);
   }, [quizId, router]);
@@ -56,35 +55,34 @@ export default function QuizClient({ quizId }: { quizId: string }) {
     setPhase("starting");
     const regNorm = reg.trim().toUpperCase();
     try {
-      const { data: student, error: vErr } = await supabase.rpc("verify_student", { p_reg_number: regNorm });
-      if (vErr) throw vErr;
-      if (!student) {
-        setGateError("This registration number is not on the approved list. Check it and try again.");
-        return setPhase("gate");
-      }
-      // Already submitted? Show the previous scorecard, no re-entry.
-      const { data: prior, error: pErr } = await supabase.rpc("get_attempt_result", { p_quiz_id: quizId, p_reg_number: regNorm });
-      if (pErr) throw pErr;
-      if (prior) {
-        identity.current = { name: name.trim(), reg: regNorm };
-        return finish(prior as AttemptResult);
-      }
-      // One fetch: sections + questions (no answers) in parallel.
-      const [{ data: secs, error: sErr }, { data: qs, error: qErr }] = await Promise.all([
-        supabase.from("sections").select("*").eq("quiz_id", quizId).order("order_index"),
-        supabase.from("student_questions").select("*").eq("quiz_id", quizId).order("order_index"),
-      ]);
-      if (sErr || qErr) throw sErr || qErr;
-      if (!secs?.length) {
-        setGateError("This exam has no questions yet.");
-        return setPhase("gate");
+      // One call: checks the roster, blocks repeat attempts, and returns THIS student's own paper
+      // (random draw from the question pool, shuffled order, shuffled options). No answers included.
+      const { data, error } = await supabase.rpc("start_exam", { p_quiz_id: quizId, p_reg_number: regNorm });
+      if (error) {
+        if (/not on the approved roster/i.test(error.message)) {
+          setGateError("This registration number is not on the approved list. Check it and try again.");
+          return setPhase("gate");
+        }
+        if (/not active|no questions/i.test(error.message)) {
+          setGateError(error.message.replace(/^.*?:\s*/, ""));
+          return setPhase("gate");
+        }
+        throw error;
       }
       identity.current = { name: name.trim(), reg: regNorm };
+      const paper = data as StudentPaper;
+      if (paper.already_submitted) {
+        // Already submitted: show the previous scorecard, no re-entry.
+        const { data: prior, error: pErr } = await supabase.rpc("get_attempt_result", { p_quiz_id: quizId, p_reg_number: regNorm });
+        if (pErr) throw pErr;
+        return finish(prior as AttemptResult);
+      }
       const draft = loadDraft(quizId);
       setAnswers(draft && draft.reg === regNorm ? draft.answers : {});
-      setSections(secs as Section[]);
-      setQuestions(qs as StudentQuestion[]);
-      setDeadline(getDeadline(quizId, regNorm, quiz!.time_limit_minutes));
+      setSections(paper.sections.map((sc) => ({ id: sc.id, title: sc.title })));
+      setQuestions(paper.sections.flatMap((sc) => sc.questions));
+      // The clock comes from the server, so clearing browser storage cannot reset it.
+      setDeadline(Date.now() + paper.seconds_left * 1000);
       setStep(0);
       setPhase("running");
     } catch (err) {
@@ -159,7 +157,8 @@ export default function QuizClient({ quizId }: { quizId: string }) {
           </div>
           <div className="mt-4">
             <label className="label" htmlFor="reg">Registration Number</label>
-            <input id="reg" className="input font-mono uppercase" required placeholder="LEGIT-S3-148" value={reg} onChange={(e) => setReg(e.target.value)} autoCapitalize="characters" autoComplete="off" />
+            <input id="reg" className="input font-mono uppercase" required placeholder="LEGIT-S3-000" value={reg} onChange={(e) => setReg(e.target.value)} autoCapitalize="characters" autoComplete="off" />
+            <p className="mt-1.5 text-[12px]">Format: <span className="font-mono">LEGIT</span>, your class (<span className="font-mono">S3</span>), then 3 digits. Example: <span className="font-mono">LEGIT-S3-000</span></p>
           </div>
           {gateError && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-tint-rose px-3.5 py-2.5 text-sm text-danger"><Warning size={18} weight="fill" className="mt-0.5 shrink-0" />{gateError}</p>}
           <button className="btn-primary mt-6 w-full py-3" disabled={phase === "starting"}>{phase === "starting" ? "Checking" : "Start Exam"}</button>
@@ -236,7 +235,7 @@ export default function QuizClient({ quizId }: { quizId: string }) {
           <p className="eyebrow mt-6">Select only one</p>
           <div role="radiogroup" className="mt-3 space-y-2.5">
             {cur.options.map((opt, oi) => {
-              const isSel = selected === oi;
+              const isSel = selected === opt.i;
               return (
                 <label
                   key={oi}
@@ -244,9 +243,9 @@ export default function QuizClient({ quizId }: { quizId: string }) {
                     isSel ? "border-primary bg-primary text-white shadow-lift" : "border-n300 bg-white hover:border-primary/50 hover:bg-tint-blue"
                   }`}
                 >
-                  <input type="radio" name={cur.id} className="sr-only" checked={isSel} onChange={() => choose(cur.id, oi)} />
+                  <input type="radio" name={cur.id} className="sr-only" checked={isSel} onChange={() => choose(cur.id, opt.i)} />
                   <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${isSel ? "bg-white/20 text-white" : "bg-n100 text-n700"}`}>{"ABCDEF"[oi]}</span>
-                  <span className={`flex-1 ${isSel ? "font-medium" : "text-n900"}`}>{opt}</span>
+                  <span className={`flex-1 ${isSel ? "font-medium" : "text-n900"}`}>{opt.t}</span>
                   {isSel && <CheckCircle size={22} weight="fill" />}
                 </label>
               );

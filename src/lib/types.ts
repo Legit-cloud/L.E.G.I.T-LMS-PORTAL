@@ -4,10 +4,13 @@ export type Quiz = {
   description: string;
   time_limit_minutes: number;
   is_active: boolean;
+  shuffle_questions: boolean;
+  shuffle_options: boolean;
   created_at: string;
 };
 
-export type Section = { id: string; quiz_id: string; title: string; order_index: number };
+/** draw_count: questions each student receives from this section's pool (null = all). */
+export type Section = { id: string; quiz_id: string; title: string; order_index: number; draw_count: number | null };
 
 /** Admin view of a question (includes the correct answer). */
 export type AdminQuestion = {
@@ -21,8 +24,20 @@ export type AdminQuestion = {
   order_index: number;
 };
 
-/** Student view of a question (no correct answer, ever). */
-export type StudentQuestion = Omit<AdminQuestion, "correct_option"> & { quiz_id: string };
+/**
+ * Student view of a question (no correct answer, ever). Options arrive already shuffled for this student;
+ * `i` is the option's original index, which is what gets sent back when answering.
+ */
+export type StudentQuestion = {
+  id: string; section_id: string; text: string; image_url: string | null; marks: number;
+  options: { i: number; t: string }[];
+};
+
+export type StudentPaper = {
+  already_submitted?: boolean;
+  seconds_left: number;
+  sections: { id: string; title: string; questions: StudentQuestion[] }[];
+};
 
 export type SectionScore = { section_id: string; section_title: string; score: number; max_score: number };
 
