@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export default async function StudentsPage() {
   const { data } = await createServerSupabase().from("students").select("*").order("reg_number");
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <p className="eyebrow">Roster</p>
       <h1 className="mt-1 text-3xl">Students</h1>
       <p className="mt-1">Only students on this list can start an exam. Changes are saved to the database straight away.</p>

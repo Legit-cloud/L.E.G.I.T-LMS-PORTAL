@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Logo from "@/components/Logo";
+import Logo, { LogoFull } from "@/components/Logo";
 import { ListChecks, ShieldCheck, Lightning, FileCsv, ArrowRight, Clock, Check } from "@phosphor-icons/react/dist/ssr";
 
 const features = [
@@ -18,12 +18,18 @@ const steps = [
 export default function Home() {
   return (
     <div className="page-wash min-h-screen">
-      <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-        <div className="text-lg"><Logo /></div>
-        <Link href="/admin/login" className="btn-secondary px-4 py-2">Administrator sign in</Link>
+      <header className="sticky top-0 z-30 border-b border-n300/50 bg-white/80 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-5">
+          <Link href="/" aria-label="L.E.G.I.T Innovation Hub LMS home" className="min-w-0 text-[15px] sm:text-lg"><Logo /></Link>
+          <nav className="flex items-center gap-1 sm:gap-2" aria-label="Main">
+            <a href="#features" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-n700 hover:bg-n100 hover:text-n900 md:inline-block">Features</a>
+            <a href="#how" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-n700 hover:bg-n100 hover:text-n900 md:inline-block">How it works</a>
+            <Link href="/admin/login" className="btn-primary px-4 py-2"><span className="sm:hidden">Admin</span><span className="hidden sm:inline">Administrator sign in</span></Link>
+          </nav>
+        </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-5">
+      <main className="mx-auto max-w-6xl px-4 sm:px-5">
         <section className="grid items-center gap-10 py-14 md:grid-cols-[1.1fr_0.9fr] md:py-20">
           <div>
             <span className="chip bg-white text-primary shadow-card">L.E.G.I.T Innovation Hub LMS Portal</span>
@@ -71,7 +77,7 @@ export default function Home() {
           ))}
         </section>
 
-        <section className="py-16">
+        <section id="features" className="scroll-mt-20 py-16">
           <p className="eyebrow">Features</p>
           <h2 className="mt-1 text-3xl">Everything you need to run an exam</h2>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -85,7 +91,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="how" className="pb-16">
+        <section id="how" className="scroll-mt-20 pb-16">
           <p className="eyebrow">How it works</p>
           <h2 className="mt-1 text-3xl">From blank page to results in four steps</h2>
           <ol className="mt-8 grid gap-4 md:grid-cols-4">
@@ -109,9 +115,29 @@ export default function Home() {
       </main>
 
       <footer className="border-t border-n300/60 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-sm">
-          <Logo />
-          <span>Set the exam. Share the link. Scores in seconds.</span>
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-5 md:grid-cols-[1.4fr_1fr_1.2fr]">
+          <div>
+            <LogoFull width={120} />
+            <p className="mt-4 max-w-xs text-sm">Set the exam. Share the link. Scores in seconds. A computer-based test platform for structured, multi-section exams.</p>
+          </div>
+          <div>
+            <h3 className="text-sm">Platform</h3>
+            <ul className="mt-3 space-y-2 text-sm">
+              <li><a className="hover:text-primary" href="#features">Features</a></li>
+              <li><a className="hover:text-primary" href="#how">How it works</a></li>
+              <li><Link className="hover:text-primary" href="/admin/login">Administrator sign in</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h3 className="text-sm">For students</h3>
+            <p className="mt-3 text-sm">Open the exam link your instructor shared with you. You will need your full name and your registration number, which looks like <span className="font-mono text-[13px] text-n900">LEGIT-S3-000</span>.</p>
+          </div>
+        </div>
+        <div className="border-t border-n300/60">
+          <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-1 px-4 py-4 text-[13px] sm:flex-row sm:px-5">
+            <p>&copy; {new Date().getFullYear()} L.E.G.I.T Innovation Hub. All rights reserved.</p>
+            <p>L.E.G.I.T Innovation Hub LMS Portal</p>
+          </div>
         </div>
       </footer>
     </div>

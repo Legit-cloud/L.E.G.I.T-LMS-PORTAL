@@ -30,7 +30,7 @@ export default async function AdminHome() {
   ];
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <p className="eyebrow">Overview</p>
       <h1 className="mt-1 text-3xl">Exams</h1>
       <p className="mt-1">Build an exam, activate it, and share the student link.</p>

@@ -194,7 +194,42 @@ export default function StudentsClient({ initial }: { initial: Student[] }) {
       )}
 
       <p className="mt-5 text-sm">{shown.length} of {rows.length} students. Changing a registration number does not change results already submitted under the old number.</p>
-      <div className="card mt-3 overflow-x-auto">
+      <ul className="mt-3 space-y-3 md:hidden">
+        {shown.map((s) => {
+          const isEdit = editing === s.reg_number && draft;
+          return (
+            <li key={s.reg_number} className="card p-4">
+              {isEdit ? (
+                <div className="space-y-3">
+                  <div><label className="label">Registration number</label><input className={`${input} font-mono uppercase`} value={draft.reg_number} onChange={(e) => setDraft({ ...draft, reg_number: e.target.value })} aria-label="Registration number" /></div>
+                  <div><label className="label">Full name</label><input className={input} value={draft.full_name} onChange={(e) => setDraft({ ...draft, full_name: e.target.value })} aria-label="Full name" /></div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div><label className="label">Class</label><input className={input} value={draft.class_level} onChange={(e) => setDraft({ ...draft, class_level: e.target.value })} aria-label="Class" /></div>
+                    <div><label className="label">Gender</label><select className={input} value={draft.gender ?? ""} onChange={(e) => setDraft({ ...draft, gender: e.target.value })} aria-label="Gender"><option value="">-</option>{GENDERS.map((g) => <option key={g}>{g}</option>)}</select></div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button className="btn-primary flex-1 gap-1 px-3 py-2" onClick={saveEdit} disabled={busy}><Check size={14} weight="bold" />Save</button>
+                    <button className="btn-secondary flex-1 gap-1 px-3 py-2" onClick={() => { setEditing(null); setDraft(null); }}><X size={14} weight="bold" />Cancel</button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <p className="font-semibold text-n900">{s.full_name}</p>
+                  <p className="mt-0.5 font-mono text-[13px]">{s.reg_number}</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5"><span className="chip bg-tint-blue text-primary">{s.class_level}</span>{s.gender && <span className="chip bg-n100 text-n700">{s.gender}</span>}</div>
+                  <div className="mt-3 flex gap-2 border-t border-n300/60 pt-3">
+                    <button className="btn-secondary flex-1 gap-1.5 px-3 py-2" onClick={() => { setEditing(s.reg_number); setDraft({ ...s }); setMsg(null); }}><PencilSimple size={14} weight="bold" />Edit</button>
+                    <button className="btn-secondary flex-1 gap-1.5 px-3 py-2 text-danger" onClick={() => setToDelete(s)}><Trash size={14} weight="bold" />Delete</button>
+                  </div>
+                </>
+              )}
+            </li>
+          );
+        })}
+        {!shown.length && <li className="card p-6 text-center text-sm">{rows.length ? "No students match your search." : "No students yet. Add one above."}</li>}
+      </ul>
+
+      <div className="card mt-3 hidden overflow-x-auto md:block">
         <table className="w-full text-sm">
           <thead className="bg-n100 text-n900">
             <tr>{["Registration Number", "Full Name", "Class", "Gender", ""].map((h, i) => <th key={i} className="px-4 py-3 text-left font-medium">{h}</th>)}</tr>

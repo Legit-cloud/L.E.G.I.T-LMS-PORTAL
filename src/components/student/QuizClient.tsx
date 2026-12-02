@@ -9,6 +9,7 @@ import { clearDraft, loadDraft, saveDraft, saveResult } from "./storage";
 import { ArrowLeft, ArrowRight, Check, CheckCircle, Warning, Lock, Timer, ShieldWarning, Prohibit } from "@phosphor-icons/react/dist/ssr";
 import { KIND_LABEL, useExamGuard, type ViolationKind } from "./useExamGuard";
 import WarningBar from "./WarningBar";
+import SiteFooter from "@/components/SiteFooter";
 
 type Phase = "loading" | "unavailable" | "gate" | "starting" | "running" | "submitting";
 type QuizMeta = Pick<Quiz, "id" | "title" | "description" | "time_limit_minutes" | "max_violations" | "require_fullscreen">;
@@ -433,6 +434,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     <div className="page-wash min-h-screen">
       <Header />
       <main className="mx-auto max-w-lg px-4 py-10">{children}</main>
+      <SiteFooter />
     </div>
   );
 }

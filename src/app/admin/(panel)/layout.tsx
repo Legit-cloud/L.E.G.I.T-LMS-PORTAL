@@ -8,22 +8,29 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const initial = (user?.email ?? "A")[0].toUpperCase();
   return (
     <div className="min-h-screen bg-n50 md:flex">
-      <aside className="flex flex-col gap-4 bg-rail p-4 text-slate-200 md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0 md:gap-8 md:p-5">
-        <div className="text-[15px]"><Logo dark stacked /></div>
-        <div>
+      {/* Phone: a compact two-row header. Desktop: the full left rail. */}
+      <aside className="bg-rail text-slate-200 md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:gap-8 md:p-5">
+        <div className="flex items-center justify-between gap-3 px-4 pt-3 md:block md:p-0">
+          <div className="text-[15px] md:hidden"><Logo dark size={32} /></div>
+          <div className="hidden text-[15px] md:block"><Logo dark stacked /></div>
+          <div className="md:hidden"><SignOutButton /></div>
+        </div>
+        <div className="px-4 pb-3 pt-2 md:p-0">
           <p className="mb-2 hidden px-3 text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500 md:block">Main menu</p>
           <AdminNav />
         </div>
-        <div className="mt-auto flex items-center gap-3 rounded-xl bg-white/5 p-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">{initial}</span>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-sm text-white">{user?.email}</div>
-            <div className="text-xs text-slate-400">Administrator</div>
+        <div className="mt-auto hidden md:block">
+          <div className="flex items-center gap-3 rounded-xl bg-white/5 p-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">{initial}</span>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm text-white">{user?.email}</div>
+              <div className="text-xs text-slate-400">Administrator</div>
+            </div>
           </div>
+          <div className="mt-3"><SignOutButton /></div>
         </div>
-        <SignOutButton />
       </aside>
-      <main className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-9">{children}</main>
+      <main className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8 xl:px-10"><div className="max-w-6xl">{children}</div></main>
     </div>
   );
 }

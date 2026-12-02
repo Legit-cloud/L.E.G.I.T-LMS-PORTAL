@@ -5,6 +5,7 @@ import { CaretDown, CaretUp, CheckCircle, MinusCircle, Trophy, XCircle } from "@
 import type { AttemptResult } from "@/lib/types";
 import Header from "./Header";
 import { loadResult } from "./storage";
+import SiteFooter from "@/components/SiteFooter";
 
 const COLORS = ["#2563EB", "#0D9488", "#1D4ED8", "#CBD5E1", "#334155"];
 
@@ -49,7 +50,7 @@ export default function ResultClient({ quizId }: { quizId: string }) {
       {pct >= 70 && <Confetti />}
       <main className="mx-auto max-w-4xl px-4 py-8">
         <section className="card p-6 sm:p-8">
-          <div className="flex flex-wrap items-center gap-6">
+          <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:flex-wrap sm:text-left">
             <div
               className="relative flex h-40 w-40 shrink-0 items-center justify-center rounded-full"
               style={{ background: `conic-gradient(#0D9488 ${pct * 3.6}deg, #E2E8F0 0deg)` }}
@@ -60,9 +61,9 @@ export default function ResultClient({ quizId }: { quizId: string }) {
                 <span className="mt-1 text-[12px]">overall</span>
               </div>
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 sm:flex-1">
               <span className="chip gap-1.5 bg-tint-teal text-teal"><Trophy size={14} weight="fill" />Exam submitted</span>
-              <h1 className="mt-2 text-3xl">{result.student_name}</h1>
+              <h1 className="mt-2 break-words text-2xl sm:text-3xl">{result.student_name}</h1>
               <p className="font-mono text-sm">{result.reg_number}</p>
               <p className="mt-3 text-[48px] font-bold leading-none text-teal">{result.total_score}<span className="text-n300"> / </span>{result.max_score}</p>
             </div>
@@ -165,6 +166,7 @@ export default function ResultClient({ quizId }: { quizId: string }) {
           </div>
         )}
       </main>
+      <SiteFooter />
     </div>
   );
 }

@@ -139,7 +139,7 @@ export default function BuilderClient({ quiz: initialQuiz, initialSections, init
   }
 
   return (
-    <div className="mx-auto max-w-3xl pb-24">
+    <div className="max-w-4xl pb-24">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link href="/admin" className="text-sm text-primary hover:underline"><span className="inline-flex items-center gap-1"><CaretLeft size={14} weight="bold" />All exams</span></Link>
@@ -189,8 +189,8 @@ export default function BuilderClient({ quiz: initialQuiz, initialSections, init
       </div>
       {importing && <ImportModal defaultTitle="Imported questions" onImport={importParsed} onClose={() => setImporting(false)} />}
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-n300/60 bg-white/90 px-5 py-3 backdrop-blur md:left-60">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-n300/60 bg-white/90 px-4 py-3 backdrop-blur md:left-60 md:px-0">
+        <div className="flex max-w-4xl items-center justify-between gap-3 md:px-8 xl:px-10">
           <p className={`min-w-0 truncate text-sm ${status.kind === "error" ? "text-danger" : status.kind === "ok" ? "text-teal" : ""}`} role="status">
             {status.msg || `${sections.length} sections, ${questions.length} questions, ${totalMarks} marks${dirty ? " (unsaved changes)" : ""}`}
           </p>

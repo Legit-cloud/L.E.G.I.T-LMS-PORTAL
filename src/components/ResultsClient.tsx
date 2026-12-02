@@ -75,15 +75,45 @@ export default function ResultsClient({ initial, sectionTitles, quizId }: { init
         <button className="btn-primary gap-2" onClick={exportCsv} disabled={!rows.length}><DownloadSimple size={16} weight="bold" />Export CSV</button>
       </div>
 
-      <div className="mt-5 grid grid-cols-3 gap-3">
+      <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
         {[{ l: "Submissions", v: rows.length, I: Users, bg: "bg-tint-blue", fg: "text-primary" },
           { l: "Average score", v: rows.length ? `${Math.round(rows.reduce((a, r) => a + (r.max_score ? r.total_score / r.max_score : 0), 0) / rows.length * 100)}%` : "-", I: ChartLineUp, bg: "bg-tint-amber", fg: "text-amber-600" },
           { l: "Highest score", v: rows.length ? Math.max(...rows.map((r) => r.total_score)) : "-", I: Trophy, bg: "bg-tint-teal", fg: "text-teal" }].map(({ l, v, I, bg, fg }) => (
-          <div key={l} className="card flex items-center gap-3 p-4"><span className={`flex h-11 w-11 items-center justify-center rounded-xl ${bg} ${fg}`}><I size={24} weight="duotone" /></span><div><div className="text-xl font-bold leading-none text-n900">{v}</div><div className="mt-1 text-[12px]">{l}</div></div></div>
+          <div key={l} className="card flex flex-col items-start gap-2 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4"><span className={`flex h-11 w-11 items-center justify-center rounded-xl ${bg} ${fg}`}><I size={24} weight="duotone" /></span><div><div className="text-xl font-bold leading-none text-n900">{v}</div><div className="mt-1 text-[12px]">{l}</div></div></div>
         ))}
       </div>
 
-      <div className="card mt-4 overflow-x-auto">
+      <ul className="mt-4 space-y-3 md:hidden">
+        {sorted.map((r) => (
+          <li key={r.id} className="card p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-semibold text-n900">{r.student_name}</p>
+                <p className="font-mono text-[13px]">{r.reg_number}</p>
+              </div>
+              <span className="chip shrink-0 bg-tint-teal text-base text-teal">{r.total_score}<span className="font-normal text-n700">/{r.max_score}</span></span>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
+              {r.violations > 0 && (
+                <span className={`chip ${r.submit_reason === "violations" ? "bg-tint-rose text-danger" : "bg-tint-amber text-amber-700"}`}>
+                  {r.violations} warning{r.violations === 1 ? "" : "s"}{r.submit_reason === "violations" ? ", auto-submitted" : ""}
+                </span>
+              )}
+              {r.submit_reason === "time" && <span className="chip bg-n100 text-n700">Time up</span>}
+              <span className="text-slate-500">{new Date(r.submitted_at).toLocaleString()}</span>
+            </div>
+            {cols.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {cols.map((c, i) => { const s = scoreFor(r, c); return <span key={c} className="rounded-lg bg-n100 px-2 py-1 text-[12px]" title={c}><span className="text-slate-500">S{i + 1}</span> <b className="text-n900">{s ? `${s.score}/${s.max_score}` : "-"}</b></span>; })}
+              </div>
+            )}
+            <button className="mt-3 inline-flex items-center gap-1 text-sm text-danger hover:underline" onClick={() => setToDelete(r)}><Trash size={14} weight="bold" />Delete attempt</button>
+          </li>
+        ))}
+        {!rows.length && <li className="card p-6 text-center text-sm">No submissions yet.</li>}
+      </ul>
+
+      <div className="card mt-4 hidden overflow-x-auto md:block">
         <table className="min-w-full text-sm">
           <thead className="bg-n100 text-n900">
             <tr>

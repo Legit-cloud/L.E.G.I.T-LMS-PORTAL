@@ -17,7 +17,7 @@ export default async function ResultsPage({ params }: { params: { quizId: string
     supabase.from("sections").select("id,title").eq("quiz_id", params.quizId).order("order_index"),
   ]);
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <Link href="/admin" className="text-sm text-primary hover:underline"><span className="inline-flex items-center gap-1"><CaretLeft size={14} weight="bold" />All exams</span></Link>
       <h1 className="mt-1 text-3xl">{(quiz as Quiz).title}: results</h1>
       <ResultsClient
